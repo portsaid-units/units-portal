@@ -24,7 +24,7 @@ const unitLink = v => { const n = unitName(v); return n ? `<a href="#/unit/${enc
 function drawNav(active) {
   const item = (id, title, ic, n) => `<a href="#/${id}"${id === active ? ' aria-current="page"' : ''}>${icon(ic)}<span>${title}</span>${n != null ? `<b>${n}</b>` : ''}</a>`;
   const groups = [...new Set(TABS.map(t => t.group))];
-  $('#nav').innerHTML = item('home', 'لوحة التحكم', 'home') + item('week', 'خطة الأسبوع', 'calendar') + groups.map(g => `<h2>${g}</h2>` + TABS.filter(t => t.group === g).map(t => item(t.id, t.title, t.icon, Store.error[t.id] ? '!' : Store.data[t.id]?.rows.length)).join('')).join('');
+  $('#nav').innerHTML = item('home', 'لوحة التحكم', 'home') + item('today', 'أعمال اليوم', 'check') + item('week', 'خطة الأسبوع', 'calendar') + groups.map(g => `<h2>${g}</h2>` + TABS.filter(t => t.group === g).map(t => item(t.id, t.title, t.icon, Store.error[t.id] ? '!' : Store.data[t.id]?.rows.length)).join('')).join('');
 }
 function drawSync() {
   const n = Object.keys(Store.pending).length, stamp = Object.values(Store.data).map(d => d.stamp).find(Boolean);
@@ -208,13 +208,14 @@ let token = 0;
 async function route(keep) {
   const my = ++token, [path, qs] = location.hash.replace(/^#\/?/, '').split('?'), [id = 'home', arg] = (path || 'home').split('/');
   const params = new URLSearchParams(qs || ''), tab = TAB[id === 'unit' ? 'units' : id];
-  const need = id === 'home' ? HOME : id === 'week' ? ['plans'] : id === 'indicators' ? ['indicators', 'corrective', 'preventive', 'suspended', 'ups'] : id === 'search' ? TABS.map(t => t.id) : tab ? [tab.id] : [];
+  const need = id === 'home' ? HOME : id === 'week' ? ['plans'] : id === 'today' ? TODAY.map(t => t.id) : id === 'indicators' ? ['indicators', 'corrective', 'preventive', 'suspended', 'ups'] : id === 'search' ? TABS.map(t => t.id) : tab ? [tab.id] : [];
   drawNav(id === 'unit' ? 'units' : id); closeMenu();
-  document.title = (id === 'home' ? 'لوحة التحكم' : id === 'week' ? 'خطة الأسبوع' : id === 'search' ? 'بحث' : id === 'unit' ? decodeURIComponent(arg || '') : tab?.title || '') + ' | صيانة الوحدات الصحية – بورسعيد';
+  document.title = (id === 'home' ? 'لوحة التحكم' : id === 'week' ? 'خطة الأسبوع' : id === 'today' ? 'أعمال اليوم' : id === 'search' ? 'بحث' : id === 'unit' ? decodeURIComponent(arg || '') : tab?.title || '') + ' | صيانة الوحدات الصحية – بورسعيد';
   if (!keep) { if (need.some(n => !Store.data[n])) main.innerHTML = skeleton; window.scrollTo(0, 0); }
   await Promise.allSettled(need.map(n => Store.data[n] ? 0 : Store.get(n))); if (my !== token) return;
   drawNav(id === 'unit' ? 'units' : id); drawSync();
   if (id === 'home') return homePage();
+  if (id === 'today') return todayPage();
   if (id === 'search') return searchPage(params.get('q') || '');
   if (id === 'week') { Store.data.plans ? weekPage(Store.data.plans) : main.innerHTML = failed('plans'); return; }
   if (!tab) { main.innerHTML = empty('الصفحة دي مش موجودة', 'اختار صفحة من القائمة.'); return; }
@@ -272,4 +273,5 @@ $('#gsearch').onsubmit = e => { e.preventDefault(); const q = $('#gq').value.tri
 addEventListener('hashchange', () => route()); addEventListener('resize', fitScroll);
 setInterval(() => { if (!document.hidden) refreshAll(true); }, REFRESH_MINUTES * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Store.fetchedAt && Date.now() - Store.fetchedAt > REFRESH_MINUTES * 60000) refreshAll(true); });
-route().then(() => refreshAll(false)); drawSync();
+/* البداية بعد تحميل كل ملفات الموقع، علشان الصفحات اللي في ملفات تانية تكون جاهزة */
+addEventListener('DOMContentLoaded', () => { route().then(() => refreshAll(false)); drawSync(); });
