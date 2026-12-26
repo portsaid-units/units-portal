@@ -262,7 +262,6 @@ document.addEventListener('pointermove', e => { const el = e.target.closest?.('[
 document.addEventListener('focusin', e => { const el = e.target.closest?.('[data-tip]'); if (el && el.matches(':focus-visible')) { const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); } else tip.hidden = true; });
 document.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 
-{ const me = $('#me'), ok = () => { me.hidden = !me.naturalWidth; }; me.complete ? ok() : me.onload = ok; } // الصورة تظهر بس لو الملف موجود
 $('#menu').innerHTML = icon('menu'); $('#refresh').innerHTML = icon('refresh'); $('#theme').innerHTML = icon('moon'); $('.gs-ic').innerHTML = icon('search');
 $('#menu').onclick = () => { const o = document.body.classList.toggle('open'); $('#menu').setAttribute('aria-expanded', o); if (o) $('#nav a').focus(); };
 $('#scrim').onclick = closeMenu; document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); tip.hidden = true; } });
