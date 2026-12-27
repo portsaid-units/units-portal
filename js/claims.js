@@ -11,6 +11,9 @@ const monthName = k => `${AR_MONTHS[k.slice(5) - 1]} ${k.slice(0, 4)}`;
 
 /* تبويبات الصفحة: #/claims/<التبويب>. من غير تبويب بيفتح قطع الغيار، عشان لينكات البنود القديمة تفضل شغالة */
 const CLAIM_TABS = [['maintenance', 'مستخلصات الصيانة'], ['parts', 'مستخلصات قطع الغيار'], ['support', 'مستخلصات الدعم الفني']];
+/* فولدر «معاملات» على Drive: بيفتح للإيميلات المصرح لها بس */
+const CLAIMS_FOLDER = 'https://drive.google.com/drive/folders/1F_p_tP5qgtbSmsfq6ETv6T8m5hRj5DaQ';
+const folderLink = `<p class="pdfs"><a class="btn" href="${CLAIMS_FOLDER}" target="_blank" rel="noopener noreferrer">${icon('down')}لتحميل ملفات الـPDF اضغط هنا</a><span class="hint">بيفتح فولدر المعاملات على Drive، للإيميلات المصرح لها بس.</span></p>`;
 const claimTabs = on => `<nav class="wdays switch" aria-label="أنواع المستخلصات">${CLAIM_TABS.map(([id, t]) => `<a href="#/claims/${id}"${id === on ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 
 /* التابة فيها جداول جنب بعض: القطع A:G ، إجماليات الشيت H:I ، عروض الأسعار K:Q ، النواقص S:X وتحتها ملخص كل شهر */
@@ -34,7 +37,7 @@ const plainTable = (heads, rows, hrefs = []) => `<div class="scroll"><table clas
 const dateCell = s => { const d = parseDate(s); return d ? `<time dir="ltr">${fmtDate(d)}</time>` : esc(s); };
 
 function claimsPage(d, params, arg) {
-  const on = CLAIM_TABS.some(([id]) => id === arg) ? arg : 'parts', top = head(TAB.claims.title, TAB.claims.desc) + claimTabs(on);
+  const on = CLAIM_TABS.some(([id]) => id === arg) ? arg : 'parts', top = head(TAB.claims.title, TAB.claims.desc) + claimTabs(on) + folderLink;
   if (on === 'maintenance') { const files = Object.entries(CLAIM_FILES.maintenance); main.innerHTML = top + (files.length ? `<section class="card">${fileList(files.map(([m, f]) => ['مستخلص صيانة ' + monthName(m), f]))}</section>` : empty('لسه مفيش مستخلصات صيانة', 'هتظهر هنا أول ما ملفاتها تتضاف.')); return; }
   if (on === 'support') { const v = Store.data.support; main.innerHTML = top + (v ? supportClaims(v) || empty('لسه مفيش مستخلصات دعم فني', 'هتظهر هنا أول ما ملفاتها تتضاف.') : failed('support')); return; }
   const months = [...new Set(d.rows.map(r => r._m).filter(Boolean))].sort().reverse(), st = UI.claims ||= { m: months[0] || 'all', q: '', all: false };
