@@ -138,11 +138,15 @@ function buildTab(tab, text) {
 
 /* مخزن البيانات */
 const Store = {
-  data: {}, error: {}, stale: {}, pending: {}, queue: [], active: 0, fetchedAt: null,
+  data: {}, error: {}, stale: {}, old: {}, pending: {}, queue: [], active: 0, fetchedAt: null,
   get(id, force) {
     if (this.pending[id]) return this.pending[id];
-    if (this.data[id] && !force && !this.stale[id]) return Promise.resolve(this.data[id]);
+    if (this.data[id] && !force && !this.stale[id] && !this.old[id]) return Promise.resolve(this.data[id]);
     return (this.pending[id] = this._load(TAB[id]).finally(() => { delete this.pending[id]; }));
+  },
+  /* أول ما الموقع يفتح: نعرض آخر نسخة محفوظة على الجهاز فورًا، والجديد بيتسحب وراها */
+  warm() {
+    for (const t of TABS) try { const c = JSON.parse(localStorage.getItem('cafm:tab:' + t.gid)); if (c && !this.data[t.id]) { this.data[t.id] = buildTab(t, c.text); this.old[t.id] = c.at; } } catch (e) {}
   },
   slot() { return new Promise(r => { this.active < 6 ? (this.active++, r()) : this.queue.push(r); }); },
   free() { const n = this.queue.shift(); n ? n() : this.active--; },
@@ -166,7 +170,7 @@ const Store = {
     try {
       const text = await this._fetch(tab.gid);
       this.data[tab.id] = buildTab(tab, text);
-      delete this.error[tab.id]; delete this.stale[tab.id];
+      delete this.error[tab.id]; delete this.stale[tab.id]; delete this.old[tab.id];
       this.fetchedAt = new Date();
       try { localStorage.setItem(k, JSON.stringify({ at: Date.now(), text })); } catch (e) {}
     } catch (e) {

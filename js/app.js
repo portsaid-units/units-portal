@@ -296,4 +296,4 @@ addEventListener('hashchange', () => route()); addEventListener('resize', fitScr
 setInterval(() => { if (!document.hidden) refreshAll(true); }, REFRESH_MINUTES * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Store.fetchedAt && Date.now() - Store.fetchedAt > REFRESH_MINUTES * 60000) refreshAll(true); });
 /* البداية بعد تحميل كل ملفات الموقع، علشان الصفحات اللي في ملفات تانية تكون جاهزة */
-addEventListener('DOMContentLoaded', () => { route().then(() => refreshAll(false)); drawSync(); });
+addEventListener('DOMContentLoaded', () => { Store.warm(); route().then(() => refreshAll(false)); drawSync(); });
