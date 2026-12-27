@@ -1,4 +1,4 @@
-/* المستخلصات: قطع الغيار شهر بشهر من تابة «المستخلصات»، وعروض الأسعار، ومستخلصات الدعم الفني جوه صفحة الدعم الفني.
+/* المستخلصات: قطع الغيار شهر بشهر من تابة «المستخلصات»، وعروض الأسعار، ومستخلصات الصيانة، ومستخلصات الدعم الفني. كل نوع في تبويب.
    المرفقات ملفات PDF في files/claims. ملف جديد = سطر جديد هنا. */
 const CLAIM_FILES = { parts: { '2026-07': 'https://drive.google.com/file/d/13ylwfEY3JDa4C0Kur027Wn2EXr14J-JH/view', '2026-08': 'https://drive.google.com/file/d/1uzfKfN1vB1R9yIH0ZFUKDrDJdIVRcnyZ/view' }, /* لينكات خاصة: بتفتح للإيميلات المصرح لها بس */
   maintenance: {}, support: { '2026-09': 'support-2026-09.pdf', '2026-10': 'support-2026-10.pdf', '2026-11': 'support-2026-11.pdf' },
@@ -9,7 +9,9 @@ const total = rows => rows.reduce((a, r) => a + (num(r[CU]) || 0), 0);
 function monthKey(s) { const m = latin(s || '').match(/(\S+)\s+(\d{4})/), i = m ? AR_MONTHS.findIndex(x => norm(x) === norm(m[1])) : -1; return i < 0 ? '' : `${m[2]}-${String(i + 1).padStart(2, '0')}`; }
 const monthName = k => `${AR_MONTHS[k.slice(5) - 1]} ${k.slice(0, 4)}`;
 
-const correctiveSwitch = on => `<nav class="wdays switch" aria-label="الصيانة التصحيحية">${[['corrective', 'سجل الأعطال'], ['claims', 'مستخلصات الصيانة وقطع الغيار']].map(([id, t]) => `<a href="#/${id}"${id === on ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+/* تبويبات الصفحة: #/claims/<التبويب>. من غير تبويب بيفتح قطع الغيار، عشان لينكات البنود القديمة تفضل شغالة */
+const CLAIM_TABS = [['maintenance', 'مستخلصات الصيانة'], ['parts', 'مستخلصات قطع الغيار'], ['support', 'مستخلصات الدعم الفني']];
+const claimTabs = on => `<nav class="wdays switch" aria-label="أنواع المستخلصات">${CLAIM_TABS.map(([id, t]) => `<a href="#/claims/${id}"${id === on ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 
 /* التابة فيها جداول جنب بعض: القطع A:G ، إجماليات الشيت H:I ، عروض الأسعار K:Q ، النواقص S:X وتحتها ملخص كل شهر */
 PARSERS.claims = (raw, tab) => {
@@ -31,17 +33,20 @@ const fileList = items => `<ul class="alist files">${items.map(([name, file, sub
 const plainTable = (heads, rows, hrefs = []) => `<div class="scroll"><table class="data"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, n) => `<tr${rowAttr(hrefs[n])}>${r.map((c, i) => `<td data-l="${esc(heads[i])}">${c || '<span class="nil">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const dateCell = s => { const d = parseDate(s); return d ? `<time dir="ltr">${fmtDate(d)}</time>` : esc(s); };
 
-function claimsPage(d, params) {
+function claimsPage(d, params, arg) {
+  const on = CLAIM_TABS.some(([id]) => id === arg) ? arg : 'parts', top = head(TAB.claims.title, TAB.claims.desc) + claimTabs(on);
+  if (on === 'maintenance') { const files = Object.entries(CLAIM_FILES.maintenance); main.innerHTML = top + (files.length ? `<section class="card">${fileList(files.map(([m, f]) => ['مستخلص صيانة ' + monthName(m), f]))}</section>` : empty('لسه مفيش مستخلصات صيانة', 'هتظهر هنا أول ما ملفاتها تتضاف.')); return; }
+  if (on === 'support') { const v = Store.data.support; main.innerHTML = top + (v ? supportClaims(v) || empty('لسه مفيش مستخلصات دعم فني', 'هتظهر هنا أول ما ملفاتها تتضاف.') : failed('support')); return; }
   const months = [...new Set(d.rows.map(r => r._m).filter(Boolean))].sort().reverse(), st = UI.claims ||= { m: months[0] || 'all', q: '', all: false };
   if (params?.get('q')) { st.q = params.get('q'); st.m = 'all'; }
   if (params?.get('m')) { st.m = params.get('m'); st.q = params.get('q') || ''; }
   if (st.m !== 'all' && !months.includes(st.m)) st.m = months[0] || 'all';
   const odd = d.rows.filter(r => !r._m).length;
-  main.innerHTML = head('الصيانة التصحيحية', TAB.claims.desc) + correctiveSwitch('claims') + `<h2 class="sec">مستخلصات قطع الغيار</h2>` + (d.rows.length ? `
+  main.innerHTML = top + (d.rows.length ? `
     <div class="tools"><div class="wdays" role="group" aria-label="اختيار الشهر">${[...months.map(m => [m, monthName(m)]), ['all', 'كل الشهور']].map(([v, t]) => `<button type="button" data-cm="${v}" aria-pressed="${st.m === v}">${t}</button>`).join('')}</div>
     <label class="grow"><span>بحث في البنود</span><input type="search" id="cq" value="${esc(st.q)}" placeholder="اسم البند أو الوحدة"></label></div>
     ${odd ? `<p class="hint">تنبيه: ${odd} بند شهره فاضي أو مش مفهوم في الشيت، وبيظهر في «كل الشهور» بس.</p>` : ''}<div id="cres"></div>` : empty('مفيش بنود لسه', 'البنود بتظهر أول ما تتسجل في تابة «المستخلصات».'))
-    + quotesHTML(d.quotes) + `<h2 class="sec">مستخلصات الصيانة</h2>${Object.keys(CLAIM_FILES.maintenance).length ? `<section class="card">${fileList(Object.entries(CLAIM_FILES.maintenance).map(([m, f]) => ['مستخلص صيانة ' + monthName(m), f]))}</section>` : empty('لسه مفيش مستخلصات صيانة', 'هتظهر هنا أول ما ملفاتها تتضاف.')}`;
+    + quotesHTML(d.quotes);
   if (d.rows.length) drawClaims(d, st);
 }
 function drawClaims(d, st) {
@@ -85,11 +90,11 @@ function gapsHTML(d, m) {
   const list = d.gaps.filter(g => m === 'all' || g.m === norm(AR_MONTHS[m.slice(5) - 1])), ask = g => /تأكيد/.test(g.st); if (!list.length) return '';
   return `<section class="card tablecard"><header><h3>نواقص المستخلص <small>${list.length}</small></h3>${list.some(ask) ? `<span class="badge sign">${icon('sign')}${count(list, ask)} محتاج تأكيد</span>` : ''}</header>${plainTable(['الشهر', 'رقم المعاملة', 'الوحدة / المركز', 'الناقص', 'الحالة', 'ملاحظة'], list.map(g => [esc(g.month), gapLink(d, g), unitLink(g.unit), esc(g.what), `<span class="badge ${ask(g) ? 'sign' : 'warn'}">${icon(ask(g) ? 'sign' : 'warn')}${esc(g.st || 'ناقص')}</span>`, esc(g.note)]), list.map(g => gapLink(d, g, true)))}</section>`;
 }
-/* جوه صفحة الدعم الفني: كل زيارة نتيجتها بتبدأ بـ «مستخلص <شهر> <سنة>:» */
+/* تبويب الدعم الفني: كل زيارة نتيجتها بتبدأ بـ «مستخلص <شهر> <سنة>:» */
 function supportClaims(d) {
   const by = {}; for (const r of d.rows) { const m = (r['نتيجة الزيارة'] || '').match(/^مستخلص\s+(\S+\s+\d{4})/), k = m && monthKey(m[1]); if (k) (by[k] ||= []).push(r); }
   const keys = [...new Set([...Object.keys(by), ...Object.keys(CLAIM_FILES.support)])].sort().reverse(); if (!keys.length) return '';
-  return `<h2 class="sec">مستخلصات الدعم الفني</h2><section class="card">${fileList(keys.map(k => { const v = by[k] || [], done = count(v, r => isClosed(r[S])); return ['مستخلص دعم فني ' + monthName(k), CLAIM_FILES.support[k], `${v.length} زيارات: ${done} تم و${v.length - done} معلق`, v.length ? link('support', { q: 'مستخلص ' + monthName(k) }) : '']; }))}</section>`;
+  return `<section class="card">${fileList(keys.map(k => { const v = by[k] || [], done = count(v, r => isClosed(r[S])); return ['مستخلص دعم فني ' + monthName(k), CLAIM_FILES.support[k], `${v.length} زيارات: ${done} تم و${v.length - done} معلق`, v.length ? link('support', { q: 'مستخلص ' + monthName(k) }) : '']; }))}</section>`;
 }
 main.addEventListener('click', e => {
   const b = e.target.closest('button'), d = Store.data.claims, st = UI.claims; if (!b || !d || !st || !/^#\/claims\b/.test(location.hash)) return;

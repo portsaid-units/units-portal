@@ -26,10 +26,9 @@ const rowLink = (id, r, html) => r._row ? `<a class="rowlink" href="${esc(link(i
 
 /* ---------- القائمة ---------- */
 function drawNav(active) {
-  active = TAB[active]?.parent || active;
   const item = (id, title, ic, n) => `<a href="#/${id}"${id === active ? ' aria-current="page"' : ''}>${icon(ic)}<span>${title}</span>${n != null ? `<b>${n}</b>` : ''}</a>`;
   const groups = [...new Set(TABS.map(t => t.group))];
-  $('#nav').innerHTML = item('home', 'لوحة التحكم', 'home') + item('today', 'أعمال اليوم', 'check') + item('week', 'خطة الأسبوع', 'calendar') + groups.map(g => `<h2>${g}</h2>` + TABS.filter(t => t.group === g && !t.parent).map(t => item(t.id, t.title, t.icon, Store.error[t.id] ? '!' : Store.data[t.id]?.rows.length)).join('')).join('');
+  $('#nav').innerHTML = item('home', 'لوحة التحكم', 'home') + item('today', 'أعمال اليوم', 'check') + item('week', 'خطة الأسبوع', 'calendar') + TABS.filter(t => t.top).map(t => item(t.id, t.title, t.icon)).join('') + groups.map(g => `<h2>${g}</h2>` + TABS.filter(t => t.group === g && !t.top).map(t => item(t.id, t.title, t.icon, Store.error[t.id] ? '!' : Store.data[t.id]?.rows.length)).join('')).join('');
 }
 function drawSync() {
   const n = Object.keys(Store.pending).length, stamp = Object.values(Store.data).map(d => d.stamp).find(Boolean);
@@ -110,7 +109,6 @@ function tabPage(tab, d, params) {
   let extra = '';
   if (tab.id === 'indicators') extra = `<div class="kpis">${kpi('أعلى نسبة إنجاز', unitLink(d.best) || '–', 'حسب تابة المؤشرات', '', 'good')}${kpi('أقل نسبة إنجاز', unitLink(d.worst) || '–', 'حسب تابة المؤشرات', '', 'warn')}${kpi('أكتر أعمال معلقة', unitLink(d.most) || '–', 'حسب تابة المؤشرات')}${kpi('إجمالي الأعمال المعلقة', fmt(d.rows.reduce((a, r) => a + (num(r['أعمال معلقة']) || 0), 0)), 'مجموع كل المنشآت')}</div>` + overview();
   if (tab.id === 'support') { const n = count(d.rows, r => r[S] === 'غير ممضية'); if (n) extra = `<p class="chips"><a href="${esc(link('support', { [S]: 'غير ممضية' }))}">${icon('sign')}الزيارات غير الممضية (${n})</a></p>`; }
-  if (tab.id === 'corrective') extra = correctiveSwitch('corrective');
   if (d.rates?.length) extra = `<p class="note">${d.rates.map(([a, b]) => `${esc(a)}: <b>${esc(b)} ج.م</b>`).join(' · ')}</p>`;
   if (st.row) { main.innerHTML = head(tab.title, tab.desc) + recordHTML(tab, d, d.rows.find(r => r._row === st.row)); return; }
   main.innerHTML = head(tab.title, tab.desc) + extra + (d.rows.length ? `
@@ -120,7 +118,6 @@ function tabPage(tab, d, params) {
       <button class="btn ghost" id="clear" type="button">مسح الفلاتر</button></div>
     <div id="res"></div>` : empty('مفيش سجلات لسه', 'أول ما حد يسجل في تابة «' + tab.title + '» في الشيت، البيانات هتظهر هنا لوحدها.'));
   if (d.rows.length) drawResults(tab, d, st);
-  if (tab.id === 'support') main.insertAdjacentHTML('beforeend', supportClaims(d));
 }
 /* رسوم محسوبة لحظيًا من تابات المصدر جوه صفحة المؤشرات */
 function overview() {
@@ -179,7 +176,7 @@ function homePage() {
   const series = ['تصحيحية', 'وقائية'], bins = timeBins([{ rows: co?.rows || [], col: D, get: () => series[0] }, { rows: pr?.rows || [], col: D, get: () => series[1] }]);
   const bad = HOME.filter(id => Store.error[id] && !Store.data[id]);
   const groups = [...new Set(TABS.map(t => t.group))];
-  const launch = `<nav class="launch" aria-label="صفحات الموقع">${groups.map(x => `<div><h2>${x}</h2><div class="lgrid">${TABS.filter(t => t.group === x && !t.parent).map(t => `<a href="#/${t.id}">${icon(t.icon)}<span>${t.title}</span></a>`).join('')}</div></div>`).join('')}</nav>`;
+  const launch = `<nav class="launch" aria-label="صفحات الموقع">${groups.map(x => `<div><h2>${x}</h2><div class="lgrid">${TABS.filter(t => t.group === x).map(t => `<a href="#/${t.id}">${icon(t.icon)}<span>${t.title}</span></a>`).join('')}</div></div>`).join('')}</nav>`;
   main.innerHTML = `<div class="hero"><div><h1>لوحة التحكم</h1><p>ملخص صيانة الوحدات الصحية والمخازن ببورسعيد</p></div><div class="clock"><b id="ctime"></b><span id="cdate"></span></div><a class="btn" href="#/week">${icon('calendar')}خطة الأسبوع</a></div>` + (bad.length ? bad.map(failed).join('') : '') + `<div class="kpis eight">${kpis}</div>${launch}
     <div class="two"><section class="card"><header><h3>محتاج تدخل</h3></header>${attention}</section><section class="card"><header><h3>الزيارات الجاية</h3><a href="#/week">خطة الأسبوع</a></header>${visits}</section></div>
     <div class="charts">${co && pr && bins.length ? columnChart('الأعطال والزيارات الوقائية شهريًا', bins, series, { 'تصحيحية': 'var(--c2)', 'وقائية': 'var(--c1)' }) : ''}
@@ -232,7 +229,7 @@ let token = 0;
 async function route(keep) {
   const my = ++token, [path, qs] = location.hash.replace(/^#\/?/, '').split('?'), [id = 'home', arg] = (path || 'home').split('/');
   const params = new URLSearchParams(qs || ''), tab = TAB[id === 'unit' ? 'units' : id];
-  const need = id === 'home' ? HOME : id === 'week' ? ['plans'] : id === 'today' ? TODAY.map(t => t.id) : id === 'indicators' ? ['indicators', 'corrective', 'preventive', 'suspended', 'ups'] : id === 'search' ? TABS.map(t => t.id) : tab ? [tab.id] : [];
+  const need = id === 'home' ? HOME : id === 'week' ? ['plans'] : id === 'today' ? TODAY.map(t => t.id) : id === 'indicators' ? ['indicators', 'corrective', 'preventive', 'suspended', 'ups'] : id === 'search' ? TABS.map(t => t.id) : id === 'claims' && arg === 'support' ? ['claims', 'support'] : tab ? [tab.id] : [];
   drawNav(id === 'unit' ? 'units' : id); closeMenu();
   document.title = (id === 'home' ? 'لوحة التحكم' : id === 'week' ? 'خطة الأسبوع' : id === 'today' ? 'أعمال اليوم' : id === 'search' ? 'بحث' : id === 'unit' ? decodeURIComponent(arg || '') : tab?.title || '') + ' | صيانة الوحدات الصحية – بورسعيد';
   if (!keep) { if (need.some(n => !Store.data[n])) main.innerHTML = skeleton; window.scrollTo(0, 0); }
@@ -244,7 +241,7 @@ async function route(keep) {
   if (id === 'week') { Store.data.plans ? weekPage(Store.data.plans) : main.innerHTML = failed('plans'); return; }
   if (!tab) { main.innerHTML = empty('الصفحة دي مش موجودة', 'اختار صفحة من القائمة.'); return; }
   const d = Store.data[tab.id]; if (!d) { main.innerHTML = failed(tab.id); return; }
-  if (id === 'unit') unitPage(d, decodeURIComponent(arg || '')); else if (id === 'units') unitsPage(d); else if (id === 'static') staticPage(d); else if (id === 'claims') claimsPage(d, keep ? null : params); else tabPage(tab, d, keep ? null : params);
+  if (id === 'unit') unitPage(d, decodeURIComponent(arg || '')); else if (id === 'units') unitsPage(d); else if (id === 'static') staticPage(d); else if (id === 'claims') claimsPage(d, keep ? null : params, arg); else tabPage(tab, d, keep ? null : params);
   fitScroll();
 }
 /* الجدول اللي مايدخلش في عرض الشاشة بيتحول لكروت بدل السكرول الأفقي */
