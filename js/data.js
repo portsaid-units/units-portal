@@ -156,7 +156,7 @@ const Store = {
       if (a) await new Promise(r => setTimeout(r, 700 * 2 ** a + Math.random() * 400));
       await this.slot();
       try {
-        const r = await fetch(csvUrl(gid), { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) });
+        const r = await fetch(csvUrl(gid), { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout?.(20000) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const t = await r.text();
         if (/^\s*</.test(t)) throw new Error('الشيت مش متاح للعرض العام');

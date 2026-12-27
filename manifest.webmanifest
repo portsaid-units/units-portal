@@ -1,7 +1,7 @@
 {
  "id": "/units-portal/",
- "name": "صيانة الوحدات الصحية – بورسعيد",
- "short_name": "صيانة الوحدات",
+ "name": "بوابة صيانة الوحدات",
+ "short_name": "بوابة صيانة الوحدات",
  "description": "متابعة صيانة الوحدات الصحية ببورسعيد",
  "lang": "ar",
  "dir": "rtl",
@@ -14,7 +14,7 @@
    "auto"
   ]
  },
- "background_color": "#0d3b47",
+ "background_color": "#0b2a5b",
  "theme_color": "#0d3b47",
  "icons": [
   {
