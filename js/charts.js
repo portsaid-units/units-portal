@@ -1,7 +1,7 @@
 /* رسوم بيانية بدون أي مكتبة خارجية */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 });
-const TONE_COLOR = { good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', info: 'var(--c1)', mute: 'var(--mute)' };
+const TONE_COLOR = { good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', info: 'var(--c1)', mute: 'var(--mute)', sign: 'var(--c7)' };
 const OTHER = 'أخرى';
 
 /* اللون بيتبع القيمة نفسها (من كل البيانات مش المفلترة) */

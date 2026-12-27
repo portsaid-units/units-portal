@@ -71,12 +71,13 @@ const TABS = [
 ];
 const TAB = Object.fromEntries(TABS.map(t => [t.id, t]));
 
-/* لون كل حالة: good / warn / bad / info / mute */
+/* لون كل حالة: good / warn / bad / info / mute / sign */
 const TONES = {
   good: ['تم', 'سليم', 'موافق', 'منفذ', 'تمت الموافقة'],
   bad: ['عطلان', 'مرفوض', 'تالف'],
   info: ['جاري', 'مخطط', 'طلب'],
   mute: ['غير محددة', 'غير مسجلة'],
+  sign: ['غير ممضية'], // زيارة ناقصها إمضاء: لا تم ولا معلق
 };
 const toneOf = s => { for (const k in TONES) if (TONES[k].includes(s)) return k; return s ? 'warn' : 'mute'; };
 const isClosed = s => toneOf(s) === 'good';

@@ -12,7 +12,7 @@ const ICONS = {
   list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01', calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4', chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
   building: 'M5 21V4h10v17M15 10h4v11M3 21h18M8.500 8h3M8.500 12h3M8.500 16h3', database: 'M4 6c0-1.700 3.600-3 8-3s8 1.300 8 3-3.600 3-8 3-8-1.300-8-3M4 6v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3',
   menu: 'M4 6h16M4 12h16M4 18h16', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4', refresh: 'M20 11a8 8 0 0 0-14.500-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.500 4l2.500-2.500M21 20v-5.500h-5.500',
-  moon: 'M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z', alert: 'M12 4l9.500 16h-19zM12 10v4M12 17h.01', good: 'M5 12.500l4.500 4.500L19 7.500', bad: 'M6 6l12 12M18 6L6 18', info: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', mute: 'M6 12h12', warn: 'M12 6v7M12 17.500h.01', down: 'M12 4v11M7 11l5 5 5-5M5 20h14', back: 'M9 5l7 7-7 7',
+  moon: 'M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z', alert: 'M12 4l9.500 16h-19zM12 10v4M12 17h.01', good: 'M5 12.500l4.500 4.500L19 7.500', bad: 'M6 6l12 12M18 6L6 18', info: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', mute: 'M6 12h12', sign: 'M4 20h16M6 16l1-4 9-9 3 3-9 9z', warn: 'M12 6v7M12 17.500h.01', down: 'M12 4v11M7 11l5 5 5-5M5 20h14', back: 'M9 5l7 7-7 7',
 };
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const badge = s => { const t = toneOf(s); return `<span class="badge ${t}">${icon(t)}${esc(s || 'غير محددة')}</span>`; };
@@ -66,6 +66,7 @@ const tabKpis = {
   plans: r => [['إجمالي الزيارات', r.length], ['تمت', count(r, x => isClosed(x[S])), 'good'], ['النهارده', count(r, x => x['@' + D] === todayISO())], ['متأخرة', count(r, isLate), 'bad']],
   vehicles: r => { const s = c => r.reduce((a, x) => a + (num(x[c]) || 0), 0); return [['إجمالي التكلفة', money(s('إجمالي اليوم'))], ['ساعات الحضور', fmt(s('الحضور اليومي – الساعات'))], ['ساعات إضافية', fmt(s('الإضافي – الساعات'))], ['عدد التحركات', r.length]]; },
   orders: r => { const s = f => r.filter(f).reduce((a, x) => a + (num(x['مبلغ عرض السعر']) || 0), 0); return [['عدد الطلبات', r.length], ['إجمالي عروض الأسعار', money(s(() => true))], ['قيمة الموافق عليه', money(s(x => x['الموافقة'] === 'موافق')), 'good'], ['في انتظار الموافقة', count(r, x => x['الموافقة'] === 'في الانتظار'), 'warn']]; },
+  support: r => [['عدد السجلات', r.length], ['تم', count(r, x => isClosed(x[S])), 'good'], ['معلق', count(r, x => !isClosed(x[S]) && toneOf(x[S]) !== 'sign'), 'warn'], ['غير ممضية', count(r, x => toneOf(x[S]) === 'sign'), 'sign']],
   drills: r => [['عدد المناورات', r.length], ['سليمة', count(r, x => x['النتيجة'] === 'سليم'), 'good'], ['دقائق التشغيل', fmt(r.reduce((a, x) => a + (num(x['مدة التشغيل']) || 0), 0))]],
   outages: r => [['عدد الانقطاعات', r.length], ['دقائق الانقطاع', fmt(r.reduce((a, x) => a + (num(x['المدة']) || 0), 0))]],
 };
@@ -89,6 +90,7 @@ function tabPage(tab, d, params) {
   const sel = (key, label, opts) => `<label><span>${esc(label)}</span><select data-f="${esc(key)}"><option value="">الكل</option>${opts.map(([v, t]) => `<option value="${esc(v)}"${st.f[key] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   let extra = '';
   if (tab.id === 'indicators') extra = `<div class="kpis">${kpi('أعلى نسبة إنجاز', unitLink(d.best) || '–', 'حسب تابة المؤشرات', '', 'good')}${kpi('أقل نسبة إنجاز', unitLink(d.worst) || '–', 'حسب تابة المؤشرات', '', 'warn')}${kpi('أكتر أعمال معلقة', unitLink(d.most) || '–', 'حسب تابة المؤشرات')}${kpi('إجمالي الأعمال المعلقة', fmt(d.rows.reduce((a, r) => a + (num(r['أعمال معلقة']) || 0), 0)), 'مجموع كل المنشآت')}</div>` + overview();
+  if (tab.id === 'support') { const n = count(d.rows, r => r[S] === 'غير ممضية'); if (n) extra = `<p class="chips"><a href="${esc(link('support', { [S]: 'غير ممضية' }))}">${icon('sign')}الزيارات غير الممضية (${n})</a></p>`; }
   if (d.rates?.length) extra = `<p class="note">${d.rates.map(([a, b]) => `${esc(a)}: <b>${esc(b)} ج.م</b>`).join(' · ')}</p>`;
   main.innerHTML = head(tab.title, tab.desc) + extra + (d.rows.length ? `
     <div class="tools"><label class="grow"><span>بحث</span><input type="search" id="q" value="${esc(st.q)}" placeholder="كلمة من أي عمود"></label>
