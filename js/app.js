@@ -60,6 +60,20 @@ function cellHTML(tab, c, r) {
   return esc(v);
 }
 
+/* الصف كله بيفتح صفحة السجل */
+const rowAttr = h => h ? ` class="go" data-href="${esc(h)}"` : '';
+const recordHref = (tab, r) => tab.id === 'indicators' ? (unitName(r[F]) ? '#/unit/' + encodeURIComponent(unitName(r[F])) : '') : r._row ? link(tab.id, { row: r._row }) : '';
+function recordHTML(tab, d, r) {
+  if (!r) return empty('السجل ده مش موجود', 'ممكن يكون اتنقل أو اتشال من الشيت.');
+  return `<section class="card record"><header><h3>بيانات السجل</h3><div>${unitName(r[F]) ? `<a class="btn ghost" href="#/unit/${encodeURIComponent(unitName(r[F]))}">${icon('building')}ملف المنشأة</a>` : ''}<a class="btn ghost" href="#/${tab.id}">عرض كل السجلات</a></div></header><dl class="kv">${d.cols.map(c => `<div><dt>${esc(c.label)}</dt><dd>${cellHTML(tab, c, r)}</dd></div>`).join('')}</dl></section>`;
+}
+/* صفوف ملف المنشأة مجمعة في تابة لوحدها، فبندوّر على أصل السجل في تابات الشغل بالمنشأة وأطول نص */
+function sourceHref(name, cells) {
+  const v = cells.map(x => (x || '').trim()).sort((a, b) => b.length - a.length)[0] || ''; if (v.length < 5) return '';
+  for (const t of TABS) { if (['units', 'static', 'indicators', 'claims'].includes(t.id)) continue; const r = (Store.data[t.id]?.rows || []).find(r => unitName(r[F]) === name && Object.values(r).includes(v)); if (r) return link(t.id, { row: r._row }); }
+  return link('search', { q: name });
+}
+
 /* ---------- صفحة تابة ---------- */
 const UI = {}; // حالة الفلاتر لكل تابة
 const PAGE = 25;
@@ -79,7 +93,6 @@ const defKpis = r => [['عدد السجلات', r.length], ...(r.length && S in 
 
 function filterRows(tab, d, st) {
   const q = norm(st.q).split(' ').filter(Boolean);
-  if (st.row) return d.rows.filter(r => r._row === st.row);
   let rows = d.rows.filter(r => Object.entries(st.f).every(([c, v]) => !v || (c === '@m' ? (r['@' + D] || '').startsWith(v) : r[c] === v)) && (!q.length || (t => q.every(w => t.includes(w)))(norm(d.cols.map(c => r[c.key] + ' ' + (r['@' + c.key] ? fmtDate(r['@' + c.key]) : '')).join(' ')))));
   const [c, dir] = st.sort;
   if (c) {
@@ -99,7 +112,7 @@ function tabPage(tab, d, params) {
   if (tab.id === 'support') { const n = count(d.rows, r => r[S] === 'غير ممضية'); if (n) extra = `<p class="chips"><a href="${esc(link('support', { [S]: 'غير ممضية' }))}">${icon('sign')}الزيارات غير الممضية (${n})</a></p>`; }
   if (tab.id === 'corrective') extra = correctiveSwitch('corrective');
   if (d.rates?.length) extra = `<p class="note">${d.rates.map(([a, b]) => `${esc(a)}: <b>${esc(b)} ج.م</b>`).join(' · ')}</p>`;
-  if (st.row) extra += `<p class="note">معروض سجل واحد بس. <a href="#/${tab.id}">عرض كل السجلات</a></p>`;
+  if (st.row) { main.innerHTML = head(tab.title, tab.desc) + recordHTML(tab, d, d.rows.find(r => r._row === st.row)); return; }
   main.innerHTML = head(tab.title, tab.desc) + extra + (d.rows.length ? `
     <div class="tools"><label class="grow"><span>بحث</span><input type="search" id="q" value="${esc(st.q)}" placeholder="كلمة من أي عمود"></label>
       ${tab.filters.filter(has).map(c => sel(c, c, tally(d.rows, r => r[c]).map(([v, n]) => [v, `${v} (${n})`]))).join('')}
@@ -118,15 +131,15 @@ function overview() {
 function drawResults(tab, d, st) {
   const rows = filterRows(tab, d, st), pages = Math.max(1, Math.ceil(rows.length / PAGE)); st.page = Math.min(st.page, pages);
   const used = d.cols.filter(c => d.rows.some(r => r[c.key])), cols = st.allCols ? d.cols : used, hidden = d.cols.length - used.length;
-  const part = rows.slice((st.page - 1) * PAGE, st.page * PAGE), filtered = st.row || st.q || Object.values(st.f).some(Boolean);
+  const part = rows.slice((st.page - 1) * PAGE, st.page * PAGE), filtered = st.q || Object.values(st.f).some(Boolean);
   const ks = tab.id === 'indicators' ? [] : (tabKpis[tab.id] || defKpis)(rows);
-  const long = c => d.rows.some(r => (r[c.key] || '').length > 45);
+  const lead = cols.find(c => c.key !== F && c.key !== S && d.rows.some(r => (r[c.key] || '').length > 12) && !d.rows.some(r => r['@' + c.key])) || cols[0], long = c => d.rows.some(r => (r[c.key] || '').length > 45);
   const mini = rows.length > 2 ? tabCharts(tab, d, rows) : '';
   $('#res').innerHTML = `${ks.length ? `<div class="kpis">${ks.map(([l, v, t]) => kpi(l, typeof v === 'number' ? fmt(v) : v, '', '', v ? t : '')).join('')}</div>` : ''}
     ${mini ? `<div class="charts">${mini}</div>` : ''}
     <section class="card tablecard"><header><h3>السجلات <small>${rows.length}${filtered ? ` من ${d.rows.length}` : ''}</small></h3><div>${hidden ? `<button class="btn ghost" id="cols" type="button">${st.allCols ? 'إخفاء الأعمدة الفاضية' : `إظهار ${hidden === 1 ? 'عمود فاضي' : 'الأعمدة الفاضية (' + hidden + ')'}`}</button>` : ''}<button class="btn ghost" id="csv" type="button">${icon('down')}تنزيل CSV</button></div></header>
     ${rows.length ? `<div class="scroll"><table class="data"><thead><tr>${cols.map(c => `<th aria-sort="${st.sort[0] === c.key ? (st.sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${esc(c.key)}">${esc(c.label)}</button></th>`).join('')}</tr></thead>
-    <tbody>${part.map(r => `<tr>${cols.map(c => `<td data-l="${esc(c.label)}"${long(c) ? ' class="long"' : ''}${r[c.key] ? '' : ' data-nil'}>${cellHTML(tab, c, r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <tbody>${part.map(r => `<tr${rowAttr(recordHref(tab, r))}>${cols.map(c => `<td data-l="${esc(c.label)}"${long(c) ? ' class="long"' : ''}${r[c.key] ? '' : ' data-nil'}>${c === lead && r[c.key] && c.key !== F && recordHref(tab, r) ? to(recordHref(tab, r), cellHTML(tab, c, r)) : cellHTML(tab, c, r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     ${pages > 1 ? `<footer class="pager"><button class="btn ghost" data-page="${st.page - 1}" ${st.page < 2 ? 'disabled' : ''}>السابق</button><span>صفحة ${st.page} من ${pages}</span><button class="btn ghost" data-page="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''}>التالي</button></footer>` : ''}` : empty('مفيش نتائج', 'جرّب كلمة تانية أو امسح الفلاتر.')}</section>`;
   fitScroll();
 }
@@ -197,7 +210,7 @@ function unitPage(d, name) {
   const kv = o => `<dl class="kv">${o.map(([k, v]) => `<div><dt>${k}</dt><dd>${v || '<span class="nil">غير مسجل</span>'}</dd></div>`).join('')}</dl>`, dt = s => { const x = parseDate(s); return x ? fmtDate(x) : esc(s); };
   main.innerHTML = `<a class="crumb" href="#/units">${icon('back')}ملفات الوحدات</a>` + head(u.name, 'ملف المنشأة', `<a class="btn ghost" href="${esc(link('search', { q: u.name }))}">${icon('search')}كل سجلات المنشأة</a>`) + `<div class="kpis">${kpi('أعمال مفتوحة', u.open, '', '', u.open ? 'warn' : '')}${kpi('أعمال تمت', u.done, '', '', u.done ? 'good' : '')}${kpi('زيارات مخططة', u.planned)}</div>
     <div class="two even"><section class="card"><header><h3>المولد</h3></header>${kv([['الموديل', esc(u.gen.model)], ['ساعات التشغيل', esc(u.gen.hours)], ['آخر تغيير', dt(u.gen.last || '')], ['الحالة', u.gen.state && badge(u.gen.state)]])}</section><section class="card"><header><h3>UPS</h3></header>${kv([['الموديل', esc(u.ups.model)], ['آخر تغيير', dt(u.ups.last || '')], ['الحالة', u.ups.state && badge(u.ups.state)]])}</section></div>
-    ${u.sections.map(s => `<section class="card tablecard"><header><h3>${esc(s.title)} <small>${s.rows.length}</small></h3></header>${s.rows.length ? `<div class="scroll"><table class="data"><thead><tr>${s.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r => `<tr>${s.cols.map((c, i) => { const v = (r[i] || '').replace(/\|?\s*⏰\s*/g, ' ').trim(), iso = parseDate(v); return `<td data-l="${esc(c)}"${v.length > 45 ? ' class="long"' : ''}${v ? '' : ' data-nil'}>${!v ? '<span class="nil">–</span>' : iso ? `<time dir="ltr">${fmtDate(iso)}</time>` : c === S || c === 'النتيجة' ? badge(v) : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="none">مفيش سجلات</p>'}</section>`).join('')}`;
+    ${u.sections.map(s => `<section class="card tablecard"><header><h3>${esc(s.title)} <small>${s.rows.length}</small></h3></header>${s.rows.length ? `<div class="scroll"><table class="data"><thead><tr>${s.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r => `<tr${rowAttr(sourceHref(u.name, r))}>${s.cols.map((c, i) => { const v = (r[i] || '').replace(/\|?\s*⏰\s*/g, ' ').trim(), iso = parseDate(v); return `<td data-l="${esc(c)}"${v.length > 45 ? ' class="long"' : ''}${v ? '' : ' data-nil'}>${!v ? '<span class="nil">–</span>' : iso ? `<time dir="ltr">${fmtDate(iso)}</time>` : c === S || c === 'النتيجة' ? badge(v) : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="none">مفيش سجلات</p>'}</section>`).join('')}`;
 }
 function staticPage(d) {
   const tech = d.blocks.find(b => b.title.startsWith('الفنيين'));
@@ -246,7 +259,6 @@ function closeMenu() { document.body.classList.remove('open'); $('#menu').setAtt
 
 main.addEventListener('input', e => {
   const c = current(); if (!c) return; const [t, d, st] = c, el = e.target;
-  if (st.row && (el.id === 'q' || el.dataset.f)) { st.row = 0; main.querySelector('.note a')?.closest('.note').remove(); }
   if (el.id === 'q') { st.q = el.value; st.page = 1; drawResults(t, d, st); }
   else if (el.dataset.f) { st.f[el.dataset.f] = el.value; st.page = 1; drawResults(t, d, st); }
   else if (el.id === 'uq') { st.q = el.value; drawUnits(d, st); }
@@ -254,6 +266,7 @@ main.addEventListener('input', e => {
   else if (el.id === 'sq') { const q = norm(el.value); document.querySelectorAll('.blocks tbody tr').forEach(r => { r.hidden = !norm(r.textContent).includes(q); }); document.querySelectorAll('.blocks section').forEach(s => { s.hidden = !s.querySelector('tbody tr:not([hidden])'); }); }
 });
 main.addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-href]'); if (tr && !e.target.closest('a,button,input') && !String(getSelection())) { location.hash = tr.dataset.href; return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.classList.contains('swap')) { const c = b.closest('.chart'), on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'رسم' : 'جدول'; $('.plot', c).hidden = on; $('.alt', c).hidden = !on; return; }
   if (b.dataset.retry) { Store.get(b.dataset.retry, true).catch(() => {}).finally(() => route(true)); drawSync(); return; }

@@ -28,13 +28,13 @@ PARSERS.claims = (raw, tab) => {
 
 const pdfLink = (file, name) => /^https:/.test(file || '') ? `<a class="btn ghost" href="${file}" target="_blank" rel="noopener noreferrer">${icon('down')}فتح من Drive</a>` : file ? `<a class="btn ghost" href="files/claims/${file}" download="${esc(name)}.pdf">${icon('down')}تحميل PDF</a>` : '<span class="badge mute">المرفق لسه متضافش</span>';
 const fileList = items => `<ul class="alist files">${items.map(([name, file, sub, href]) => `<li>${icon('box')}<div><b>${href ? to(href, esc(name)) : esc(name)}</b>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${pdfLink(file, name)}</li>`).join('')}</ul>`;
-const plainTable = (heads, rows) => `<div class="scroll"><table class="data"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${esc(heads[i])}">${c || '<span class="nil">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const plainTable = (heads, rows, hrefs = []) => `<div class="scroll"><table class="data"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, n) => `<tr${rowAttr(hrefs[n])}>${r.map((c, i) => `<td data-l="${esc(heads[i])}">${c || '<span class="nil">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const dateCell = s => { const d = parseDate(s); return d ? `<time dir="ltr">${fmtDate(d)}</time>` : esc(s); };
 
 function claimsPage(d, params) {
   const months = [...new Set(d.rows.map(r => r._m).filter(Boolean))].sort().reverse(), st = UI.claims ||= { m: months[0] || 'all', q: '', all: false };
   if (params?.get('q')) { st.q = params.get('q'); st.m = 'all'; }
-  if (params?.get('m')) st.m = params.get('m');
+  if (params?.get('m')) { st.m = params.get('m'); st.q = params.get('q') || ''; }
   if (st.m !== 'all' && !months.includes(st.m)) st.m = months[0] || 'all';
   const odd = d.rows.filter(r => !r._m).length;
   main.innerHTML = head('الصيانة التصحيحية', TAB.claims.desc) + correctiveSwitch('claims') + `<h2 class="sec">مستخلصات قطع الغيار</h2>` + (d.rows.length ? `
@@ -56,7 +56,7 @@ function drawClaims(d, st) {
     <div class="charts">${st.m === 'all' ? barChart('قيمة المستخلصات حسب الشهر', months.map(m => [monthName(m), total(rows.filter(r => r._m === m))]), { unit: 'ج.م' }) : ''}${barChart('القيمة حسب الوحدة', byUnit, { unit: 'ج.م' })}${barChart('أعلى البنود قيمة', byItem, { unit: 'ج.م' })}${barChart('أكتر الوحدات بنودًا', tally(rows, r => r[F]), { top: 8 })}</div>
     ${st.m === 'all' ? '' : coverHTML(d, st.m)}
     <section class="card tablecard"><header><h3>${st.m === 'all' ? 'البنود' : 'بنود الفاتورة'} <small>${rows.length}</small></h3>${rows.length > PAGE ? `<button class="btn ghost" type="button" id="call">${st.all ? 'عرض أول ' + PAGE : 'عرض الكل'}</button>` : ''}</header>
-    ${plainTable([...(st.m === 'all' ? [CM] : []), CD, 'الوحدة / المركز', CI, 'العدد', 'سعر الوحدة', CU], shown.map(r => [...(st.m === 'all' ? [esc(r[CM])] : []), dateCell(r[CD]), unitLink(r[F]), esc(r[CI]), esc(r['العدد']), num(r['سعر الوحدة']) == null ? '' : `<span class="n">${egp(num(r['سعر الوحدة']))}</span>`, num(r[CU]) == null ? '' : `<span class="n">${egp(num(r[CU]))}</span>`]))}</section>
+    ${plainTable([...(st.m === 'all' ? [CM] : []), CD, 'الوحدة / المركز', CI, 'العدد', 'سعر الوحدة', CU], shown.map(r => [...(st.m === 'all' ? [esc(r[CM])] : []), dateCell(r[CD]), unitLink(r[F]), to(link('claims', { q: r[CI] }), esc(r[CI])), esc(r['العدد']), num(r['سعر الوحدة']) == null ? '' : `<span class="n">${egp(num(r['سعر الوحدة']))}</span>`, num(r[CU]) == null ? '' : `<span class="n">${egp(num(r[CU]))}</span>`]), shown.map(r => link('claims', { q: r[CI] })))}</section>
     ${gapsHTML(d, st.m)}
     <section class="card"><header><h3>تحميل المرفقات</h3></header>${fileList(files.map(m => ['مستخلص قطع غيار ' + monthName(m), CLAIM_FILES.parts[m], CLAIM_FILES.parts[m] ? 'النسخة الممضية والمختومة. بتفتح للإيميلات المصرح لها بس.' : '']))}</section>`;
   fitScroll();
@@ -76,13 +76,14 @@ function coverHTML(d, m) {
   return `<section class="card">${title}<dl class="kv">${row('عدد المعاملات (مبدئي)', c.deals ?? '–')}${row('إجمالي المبلغ', c.sum == null ? '–' : egp(c.sum))}${row('عدد الوحدات', c.units ?? '–')}${row('عدد سطور البنود', c.lines ?? '–')}</dl>${c.names ? `<p class="hint"><b>الوحدات:</b> ${esc(c.names)}</p>` : ''}${c.sum != null && Math.abs(c.sum - sum) > .05 ? `<p class="hint">تنبيه: مجموع البنود ${egp(sum)} مختلف عن الملخص.</p>` : ''}</section>`;
 }
 /* رقم المعاملة بيفتح بنود نفس الوحدة في نفس الشهر، لو ليها بنود */
-function gapLink(d, g) {
+function gapLink(d, g, only) {
   const key = s => norm(s || '').replace(/^(وحده|مركز)\s+/, ''), r = d.rows.find(r => r._m && norm(AR_MONTHS[r._m.slice(5) - 1]) === g.m && key(r[F]) === key(g.unit));
+  if (only) return r ? link('claims', { m: r._m, q: r[F] }) : '';
   return r ? to(link('claims', { m: r._m, q: r[F] }), esc(g.no)) : esc(g.no);
 }
 function gapsHTML(d, m) {
   const list = d.gaps.filter(g => m === 'all' || g.m === norm(AR_MONTHS[m.slice(5) - 1])), ask = g => /تأكيد/.test(g.st); if (!list.length) return '';
-  return `<section class="card tablecard"><header><h3>نواقص المستخلص <small>${list.length}</small></h3>${list.some(ask) ? `<span class="badge sign">${icon('sign')}${count(list, ask)} محتاج تأكيد</span>` : ''}</header>${plainTable(['الشهر', 'رقم المعاملة', 'الوحدة / المركز', 'الناقص', 'الحالة', 'ملاحظة'], list.map(g => [esc(g.month), gapLink(d, g), unitLink(g.unit), esc(g.what), `<span class="badge ${ask(g) ? 'sign' : 'warn'}">${icon(ask(g) ? 'sign' : 'warn')}${esc(g.st || 'ناقص')}</span>`, esc(g.note)]))}</section>`;
+  return `<section class="card tablecard"><header><h3>نواقص المستخلص <small>${list.length}</small></h3>${list.some(ask) ? `<span class="badge sign">${icon('sign')}${count(list, ask)} محتاج تأكيد</span>` : ''}</header>${plainTable(['الشهر', 'رقم المعاملة', 'الوحدة / المركز', 'الناقص', 'الحالة', 'ملاحظة'], list.map(g => [esc(g.month), gapLink(d, g), unitLink(g.unit), esc(g.what), `<span class="badge ${ask(g) ? 'sign' : 'warn'}">${icon(ask(g) ? 'sign' : 'warn')}${esc(g.st || 'ناقص')}</span>`, esc(g.note)]), list.map(g => gapLink(d, g, true)))}</section>`;
 }
 /* جوه صفحة الدعم الفني: كل زيارة نتيجتها بتبدأ بـ «مستخلص <شهر> <سنة>:» */
 function supportClaims(d) {

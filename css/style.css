@@ -136,3 +136,4 @@ a.kpi:hover{border-color:var(--brand);text-decoration:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.side,.top,.tools,.btn,.swap,.pager{display:none!important}.shell{display:block}.card,.kpi{break-inside:avoid}}
+tr.go{cursor:pointer}.record{margin-bottom:16px}.record dd{overflow-wrap:anywhere}
