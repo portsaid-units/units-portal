@@ -97,6 +97,7 @@ function tabPage(tab, d, params) {
       <button class="btn ghost" id="clear" type="button">مسح الفلاتر</button></div>
     <div id="res"></div>` : empty('مفيش سجلات لسه', 'أول ما حد يسجل في تابة «' + tab.title + '» في الشيت، البيانات هتظهر هنا لوحدها.'));
   if (d.rows.length) drawResults(tab, d, st);
+  if (tab.id === 'support') main.insertAdjacentHTML('beforeend', supportClaims(d));
 }
 /* رسوم محسوبة لحظيًا من تابات المصدر جوه صفحة المؤشرات */
 function overview() {
@@ -220,7 +221,7 @@ async function route(keep) {
   if (id === 'week') { Store.data.plans ? weekPage(Store.data.plans) : main.innerHTML = failed('plans'); return; }
   if (!tab) { main.innerHTML = empty('الصفحة دي مش موجودة', 'اختار صفحة من القائمة.'); return; }
   const d = Store.data[tab.id]; if (!d) { main.innerHTML = failed(tab.id); return; }
-  if (id === 'unit') unitPage(d, decodeURIComponent(arg || '')); else if (id === 'units') unitsPage(d); else if (id === 'static') staticPage(d); else tabPage(tab, d, keep ? null : params);
+  if (id === 'unit') unitPage(d, decodeURIComponent(arg || '')); else if (id === 'units') unitsPage(d); else if (id === 'static') staticPage(d); else if (id === 'claims') claimsPage(d, keep ? null : params); else tabPage(tab, d, keep ? null : params);
   fitScroll();
 }
 /* الجدول اللي مايدخلش في عرض الشاشة بيتحول لكروت بدل السكرول الأفقي */
