@@ -1,6 +1,7 @@
 /* المستخلصات: قطع الغيار شهر بشهر من تابة «المستخلصات»، وعروض الأسعار، ومستخلصات الصيانة، ومستخلصات الدعم الفني. كل نوع في تبويب.
    المرفقات ملفات PDF في files/claims. ملف جديد = سطر جديد هنا. */
 const CLAIM_FILES = { parts: { '2026-03': 'https://drive.google.com/file/d/15aCnbw7IWSjHPBiqqeffOpigf4R7-Taw/view', '2026-07': 'https://drive.google.com/file/d/13ylwfEY3JDa4C0Kur027Wn2EXr14J-JH/view', '2026-08': 'https://drive.google.com/file/d/1uzfKfN1vB1R9yIH0ZFUKDrDJdIVRcnyZ/view', '2026-09': 'https://drive.google.com/file/d/1oEPhQeQdvKWPDjEhy7oNbeAoawGKlMSJ/view', '2026-10': 'https://drive.google.com/file/d/13VvBnD_juGp7gPK86_F2OgPSGhI-j8-c/view', '2026-11': 'https://drive.google.com/file/d/1gf54tBxJD5ulCAeMoW5omCgrgsGs_dlX/view' }, /* لينكات خاصة: بتفتح للإيميلات المصرح لها بس */
+  partsExtra: { '2026-09': [['مستخلص كباسات التكييف', 'https://drive.google.com/file/d/14wuH8D0I6gLOLSdP9kYq_v8k6gOkuvGS/view']] }, /* ملف تاني لنفس الشهر، خاص برضه */
   maintenance: {}, support: { '2026-09': 'support-2026-09.pdf', '2026-10': 'support-2026-10.pdf', '2026-11': 'support-2026-11.pdf' },
   quotes: { POQ150: 'poq150.pdf', POQ151: 'poq151.pdf', POQ153: 'poq153.pdf', POQ155: 'poq155.pdf', POQ156: 'poq156.pdf' } };
 const CU = 'الإجمالي', CM = 'الشهر', CI = 'البند', CD = 'تاريخ التركيب';
@@ -66,7 +67,7 @@ function drawClaims(d, st) {
     <section class="card tablecard"><header><h3>${st.m === 'all' ? 'البنود' : 'بنود الفاتورة'} <small>${rows.length}</small></h3>${rows.length > PAGE ? `<button class="btn ghost" type="button" id="call">${st.all ? 'عرض أول ' + PAGE : 'عرض الكل'}</button>` : ''}</header>
     ${plainTable([...(st.m === 'all' ? [CM] : []), CD, 'الوحدة / المركز', CI, 'العدد', 'سعر الوحدة', CU], shown.map(r => [...(st.m === 'all' ? [esc(r[CM])] : []), dateCell(r[CD]), unitLink(r[F]), to(link('claims', { q: r[CI] }), esc(r[CI])), esc(r['العدد']), num(r['سعر الوحدة']) == null ? '' : `<span class="n">${egp(num(r['سعر الوحدة']))}</span>`, num(r[CU]) == null ? '' : `<span class="n">${egp(num(r[CU]))}</span>`]), shown.map(r => link('claims', { q: r[CI] })))}</section>
     ${gapsHTML(d, st.m)}
-    <section class="card"><header><h3>تحميل المرفقات</h3></header>${fileList(files.map(m => ['مستخلص قطع غيار ' + monthName(m), CLAIM_FILES.parts[m], CLAIM_FILES.parts[m] ? 'النسخة الممضية والمختومة. بتفتح للإيميلات المصرح لها بس.' : '']))}</section>`;
+    <section class="card"><header><h3>تحميل المرفقات</h3></header>${fileList(files.flatMap(m => [['مستخلص قطع غيار ' + monthName(m), CLAIM_FILES.parts[m], CLAIM_FILES.parts[m] ? 'النسخة الممضية والمختومة. بتفتح للإيميلات المصرح لها بس.' : ''], ...(CLAIM_FILES.partsExtra[m] || []).map(([t, f]) => [t + ' ' + monthName(m), f, 'بتفتح للإيميلات المصرح لها بس.'])]))}</section>`;
   fitScroll();
 }
 function quotesHTML(qs) {
