@@ -1,6 +1,7 @@
 /* المستخلصات: قطع الغيار شهر بشهر من تابة «المستخلصات»، وعروض الأسعار، ومستخلصات الدعم الفني جوه صفحة الدعم الفني.
    المرفقات ملفات PDF في files/claims. ملف جديد = سطر جديد هنا. */
-const CLAIM_FILES = { parts: {}, maintenance: {}, support: { '2026-09': 'support-2026-09.pdf', '2026-10': 'support-2026-10.pdf' },
+const CLAIM_FILES = { parts: { '2026-07': 'https://drive.google.com/file/d/13ylwfEY3JDa4C0Kur027Wn2EXr14J-JH/view', '2026-08': 'https://drive.google.com/file/d/1uzfKfN1vB1R9yIH0ZFUKDrDJdIVRcnyZ/view' }, /* لينكات خاصة: بتفتح للإيميلات المصرح لها بس */
+  maintenance: {}, support: { '2026-09': 'support-2026-09.pdf', '2026-10': 'support-2026-10.pdf', '2026-11': 'support-2026-11.pdf' },
   quotes: { POQ150: 'poq150.pdf', POQ151: 'poq151.pdf', POQ153: 'poq153.pdf', POQ155: 'poq155.pdf', POQ156: 'poq156.pdf' } };
 const CU = 'الإجمالي', CM = 'الشهر', CI = 'البند', CD = 'تاريخ التركيب';
 const egp = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
@@ -8,7 +9,9 @@ const total = rows => rows.reduce((a, r) => a + (num(r[CU]) || 0), 0);
 function monthKey(s) { const m = latin(s || '').match(/(\S+)\s+(\d{4})/), i = m ? AR_MONTHS.findIndex(x => norm(x) === norm(m[1])) : -1; return i < 0 ? '' : `${m[2]}-${String(i + 1).padStart(2, '0')}`; }
 const monthName = k => `${AR_MONTHS[k.slice(5) - 1]} ${k.slice(0, 4)}`;
 
-/* التابة فيها 3 جداول جنب بعض: القطع A:G ، إجماليات الشيت H:I ، عروض الأسعار K:Q */
+const correctiveSwitch = on => `<nav class="wdays switch" aria-label="الصيانة التصحيحية">${[['corrective', 'سجل الأعطال'], ['claims', 'مستخلصات الصيانة وقطع الغيار']].map(([id, t]) => `<a href="#/${id}"${id === on ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+
+/* التابة فيها جداول جنب بعض: القطع A:G ، إجماليات الشيت H:I ، عروض الأسعار K:Q ، النواقص S:X وتحتها ملخص كل شهر */
 PARSERS.claims = (raw, tab) => {
   const h = findHeader(raw, tab.anchors), q = raw[h].indexOf('رقم العرض');
   const cols = colsFrom(raw[h], 7).map(c => c.key === 'الوحدة / المركز' ? { ...c, key: F } : c);
@@ -16,10 +19,14 @@ PARSERS.claims = (raw, tab) => {
   rows.forEach(r => { r._m = monthKey(r[CM]); });
   const quotes = q < 0 ? [] : raw.slice(h + 1).filter(r => /^POQ/i.test(r[q] || '')).map(r => ({ no: r[q], date: r[q + 1], what: r[q + 2], place: r[q + 3], sum: num(r[q + 4]) || 0, st: r[q + 5] }));
   const sheet = {}; raw.slice(h).forEach(r => { const m = (r[7] || '').match(/^إجمالي\s+(\S+)$/), v = num(r[8]); if (m && v != null) sheet[norm(m[1])] = v; });
-  return { header: h + 1, cols, rows, quotes, sheet };
+  const n = raw[h].findIndex(c => /^نواقص/.test(c)), side = n < 0 ? [] : raw.slice(h + 1).map(r => r.slice(n, n + 6)), at = side.findIndex(r => /^ملخص/.test(r[0]));
+  const isMonth = s => AR_MONTHS.some(x => norm(x) === norm(s.split(' ')[0]));
+  const gaps = side.slice(0, at < 0 ? undefined : at).filter(r => r[0] && isMonth(r[0])).map(r => ({ m: norm(r[0].split(' ')[0]), month: r[0], no: r[1], unit: r[2], what: r[3], st: r[4], note: r[5] }));
+  const cover = {}; if (at >= 0) side.slice(at + 1).filter(r => r[0] && isMonth(r[0])).forEach(r => { cover[norm(r[0].split(' ')[0])] = { deals: num(r[1]), sum: num(r[2]), units: num(r[3]), lines: num(r[4]), names: r[5] }; });
+  return { header: h + 1, cols, rows, quotes, sheet, gaps, cover };
 };
 
-const pdfLink = (file, name) => file ? `<a class="btn ghost" href="files/claims/${file}" download="${esc(name)}.pdf">${icon('down')}تحميل PDF</a>` : '<span class="badge mute">المرفق لسه متضافش</span>';
+const pdfLink = (file, name) => /^https:/.test(file || '') ? `<a class="btn ghost" href="${file}" target="_blank" rel="noopener noreferrer">${icon('down')}فتح من Drive</a>` : file ? `<a class="btn ghost" href="files/claims/${file}" download="${esc(name)}.pdf">${icon('down')}تحميل PDF</a>` : '<span class="badge mute">المرفق لسه متضافش</span>';
 const fileList = items => `<ul class="alist files">${items.map(([name, file, sub]) => `<li>${icon('box')}<div><b>${esc(name)}</b>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${pdfLink(file, name)}</li>`).join('')}</ul>`;
 const plainTable = (heads, rows) => `<div class="scroll"><table class="data"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${esc(heads[i])}">${c || '<span class="nil">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const dateCell = s => { const d = parseDate(s); return d ? `<time dir="ltr">${fmtDate(d)}</time>` : esc(s); };
@@ -30,7 +37,7 @@ function claimsPage(d, params) {
   if (params?.get('m')) st.m = params.get('m');
   if (st.m !== 'all' && !months.includes(st.m)) st.m = months[0] || 'all';
   const odd = d.rows.filter(r => !r._m).length;
-  main.innerHTML = head(TAB.claims.title, TAB.claims.desc) + `<h2 class="sec">مستخلصات قطع الغيار</h2>` + (d.rows.length ? `
+  main.innerHTML = head('الصيانة التصحيحية', TAB.claims.desc) + correctiveSwitch('claims') + `<h2 class="sec">مستخلصات قطع الغيار</h2>` + (d.rows.length ? `
     <div class="tools"><div class="wdays" role="group" aria-label="اختيار الشهر">${[...months.map(m => [m, monthName(m)]), ['all', 'كل الشهور']].map(([v, t]) => `<button type="button" data-cm="${v}" aria-pressed="${st.m === v}">${t}</button>`).join('')}</div>
     <label class="grow"><span>بحث في البنود</span><input type="search" id="cq" value="${esc(st.q)}" placeholder="اسم البند أو الوحدة"></label></div>
     ${odd ? `<p class="hint">تنبيه: ${odd} بند شهره فاضي أو مش مفهوم في الشيت، وبيظهر في «كل الشهور» بس.</p>` : ''}<div id="cres"></div>` : empty('مفيش بنود لسه', 'البنود بتظهر أول ما تتسجل في تابة «المستخلصات».'))
@@ -47,9 +54,11 @@ function drawClaims(d, st) {
     <div class="kpis">${kpi('إجمالي المستخلص', egp(sum).replace(' ج.م', ' <small>ج.م</small>'))}${kpi('عدد البنود', rows.length)}${kpi('عدد الوحدات', byUnit.length)}${kpi('أعلى وحدة', esc(byUnit[0][0]), esc(egp(byUnit[0][1])))}</div>
     ${want != null && Math.abs(want - full) > .05 ? `<p class="hint">تنبيه: مجموع البنود ${egp(full)}، والإجمالي المكتوب في الشيت ${egp(want)}.</p>` : ''}
     <div class="charts">${st.m === 'all' ? barChart('قيمة المستخلصات حسب الشهر', months.map(m => [monthName(m), total(rows.filter(r => r._m === m))]), { unit: 'ج.م' }) : ''}${barChart('القيمة حسب الوحدة', byUnit, { unit: 'ج.م' })}${barChart('أعلى البنود قيمة', byItem, { unit: 'ج.م' })}${barChart('أكتر الوحدات بنودًا', tally(rows, r => r[F]), { top: 8 })}</div>
-    <section class="card tablecard"><header><h3>البنود <small>${rows.length}</small></h3>${rows.length > PAGE ? `<button class="btn ghost" type="button" id="call">${st.all ? 'عرض أول ' + PAGE : 'عرض الكل'}</button>` : ''}</header>
+    ${st.m === 'all' ? '' : coverHTML(d, st.m)}
+    <section class="card tablecard"><header><h3>${st.m === 'all' ? 'البنود' : 'بنود الفاتورة'} <small>${rows.length}</small></h3>${rows.length > PAGE ? `<button class="btn ghost" type="button" id="call">${st.all ? 'عرض أول ' + PAGE : 'عرض الكل'}</button>` : ''}</header>
     ${plainTable([...(st.m === 'all' ? [CM] : []), CD, 'الوحدة / المركز', CI, 'العدد', 'سعر الوحدة', CU], shown.map(r => [...(st.m === 'all' ? [esc(r[CM])] : []), dateCell(r[CD]), unitLink(r[F]), esc(r[CI]), esc(r['العدد']), num(r['سعر الوحدة']) == null ? '' : `<span class="n">${egp(num(r['سعر الوحدة']))}</span>`, num(r[CU]) == null ? '' : `<span class="n">${egp(num(r[CU]))}</span>`]))}</section>
-    <section class="card"><header><h3>تحميل المرفقات</h3></header>${fileList(files.map(m => ['مستخلص قطع غيار ' + monthName(m), CLAIM_FILES.parts[m], 'النسخة الممضية والمختومة']))}</section>`;
+    ${gapsHTML(d, st.m)}
+    <section class="card"><header><h3>تحميل المرفقات</h3></header>${fileList(files.map(m => ['مستخلص قطع غيار ' + monthName(m), CLAIM_FILES.parts[m], CLAIM_FILES.parts[m] ? 'النسخة الممضية والمختومة. بتفتح للإيميلات المصرح لها بس.' : '']))}</section>`;
   fitScroll();
 }
 function quotesHTML(qs) {
@@ -58,6 +67,17 @@ function quotesHTML(qs) {
   return `<h2 class="sec">عروض أسعار قطع الغيار</h2><div class="kpis">${kpi('إجمالي العروض', egp(qs.reduce((a, q) => a + q.sum, 0)).replace(' ج.م', ' <small>ج.م</small>'), 'قبل ضريبة 14%')}${kpi('عدد العروض', qs.length)}${sts.map(([s, n]) => kpi(s, n)).join('')}</div>
     <div class="charts">${barChart('قيمة كل عرض', qs.map(q => [`${q.no} ${q.what}`, q.sum]).sort((a, b) => b[1] - a[1]), { unit: 'ج.م' })}${donutOf('حالة العروض', qs, q => q.st)}</div>
     <section class="card tablecard"><header><h3>العروض <small>${qs.length}</small></h3></header>${plainTable(['رقم العرض', 'التاريخ', 'البيان', 'المكان', 'الإجمالي قبل الضريبة', 'الحالة', 'المرفق'], qs.map(q => [`<b dir="ltr">${esc(q.no)}</b>`, dateCell(q.date), esc(q.what), unitLink(q.place), `<span class="n">${egp(q.sum)}</span>`, badge(q.st), pdfLink(file(q), `عرض سعر ${q.no}`)]))}</section>`;
+}
+/* غلاف المستخلص: ملخص الشيت لكل شهر، والبنود في الجدول اللي تحته */
+function coverHTML(d, m) {
+  const c = d.cover[norm(AR_MONTHS[m.slice(5) - 1])], title = `<header><h3>فاتورة فيبكو <small>${monthName(m)}</small></h3></header>`;
+  if (!c) return `<section class="card">${title}<p class="hint">ملخص الشهر ده لسه متسجلش في الشيت. البنود والأسعار في الجدول اللي تحت.</p></section>`;
+  const sum = total(d.rows.filter(r => r._m === m)), row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<section class="card">${title}<dl class="kv">${row('عدد المعاملات (مبدئي)', c.deals ?? '–')}${row('إجمالي المبلغ', c.sum == null ? '–' : egp(c.sum))}${row('عدد الوحدات', c.units ?? '–')}${row('عدد سطور البنود', c.lines ?? '–')}</dl>${c.names ? `<p class="hint"><b>الوحدات:</b> ${esc(c.names)}</p>` : ''}${c.sum != null && Math.abs(c.sum - sum) > .05 ? `<p class="hint">تنبيه: مجموع البنود ${egp(sum)} مختلف عن الملخص.</p>` : ''}</section>`;
+}
+function gapsHTML(d, m) {
+  const list = d.gaps.filter(g => m === 'all' || g.m === norm(AR_MONTHS[m.slice(5) - 1])), ask = g => /تأكيد/.test(g.st); if (!list.length) return '';
+  return `<section class="card tablecard"><header><h3>نواقص المستخلص <small>${list.length}</small></h3>${list.some(ask) ? `<span class="badge sign">${icon('sign')}${count(list, ask)} محتاج تأكيد</span>` : ''}</header>${plainTable(['الشهر', 'رقم المعاملة', 'الوحدة / المركز', 'الناقص', 'الحالة', 'ملاحظة'], list.map(g => [esc(g.month), esc(g.no), unitLink(g.unit), esc(g.what), `<span class="badge ${ask(g) ? 'sign' : 'warn'}">${icon(ask(g) ? 'sign' : 'warn')}${esc(g.st || 'ناقص')}</span>`, esc(g.note)]))}</section>`;
 }
 /* جوه صفحة الدعم الفني: كل زيارة نتيجتها بتبدأ بـ «مستخلص <شهر> <سنة>:» */
 function supportClaims(d) {

@@ -119,7 +119,7 @@ a.kpi:hover{border-color:var(--brand);text-decoration:none}
 /* المستخلصات */
 :root{--sign-i:#4a2fb8;--sign-w:#ebe6fd}:root[data-theme=dark]{--sign-i:#c3b6ff;--sign-w:#2b2354}@media(prefers-color-scheme:dark){:root:not([data-theme]){--sign-i:#c3b6ff;--sign-w:#2b2354}}
 .sign.badge{background:var(--sign-w);color:var(--sign-i)}.kpi.sign strong{color:var(--sign-i)}
-.sec{font-size:19px;font-weight:600;margin:26px 0 12px}.phead+.sec{margin-top:0}.tools .wdays{flex-basis:auto}.files li{align-items:center}.files .btn .ic{color:inherit;margin:0}#cres>.card{margin-bottom:14px}@media(max-width:640px){.files li{flex-wrap:wrap}}
+.sec{font-size:19px;font-weight:600;margin:26px 0 12px}.phead+.sec{margin-top:0}.tools .wdays{flex-basis:auto}.files li{align-items:center}.files .btn .ic{color:inherit;margin:0}#cres>.card{margin-bottom:14px}.switch{margin-bottom:16px}.switch a{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:6px 14px;min-height:40px}.switch a:hover{background:var(--brand-wash);text-decoration:none}.switch a[aria-current]{background:var(--side);border-color:var(--side);color:#fff;font-weight:600}@media(max-width:640px){.files li{flex-wrap:wrap}}
 /* أعمال اليوم */
 :root{--late-i:#8f3d00;--late-w:#ffe4cc;--why:#434d52}:root[data-theme=dark]{--late-i:#ffb27a;--late-w:#47270d;--why:#b4bfc4}@media(prefers-color-scheme:dark){:root:not([data-theme]){--late-i:#ffb27a;--late-w:#47270d;--why:#b4bfc4}}
 .late.badge{background:var(--late-w);color:var(--late-i)}.tday{margin-bottom:14px}.tday h3{display:flex;align-items:center;gap:8px}.tday h3 .ic{color:var(--brand)}.tday>header a{font-size:14px}

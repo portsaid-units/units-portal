@@ -27,7 +27,7 @@ const TABS = [
     desc: 'زيارات الشركات المتخصصة وتقاريرها', anchors: [D, F, 'الشركة'], filters: [F, 'الشركة', 'النظام', S],
     charts: [{ t: 'donut', col: S, title: 'حالة الزيارات' }, { t: 'bar', col: 'الشركة', title: 'الزيارات حسب الشركة' }, { t: 'bar', col: 'النظام', title: 'الزيارات حسب النظام' }] },
 
-  { id: 'claims', gid: 770077, title: 'المستخلصات', icon: 'box', group: 'الصيانة', parse: 'claims',
+  { id: 'claims', gid: 770077, title: 'المستخلصات', icon: 'box', group: 'الصيانة', parse: 'claims', parent: 'corrective', // بتتفتح من جوه الصيانة التصحيحية، مش تابة في القايمة
     desc: 'مستخلصات قطع الغيار والصيانة وعروض الأسعار ومرفقاتها', anchors: ['الشهر', 'البند', 'سعر الوحدة'], filters: [] },
 
   { id: 'generators', gid: 856922865, title: 'المولدات', icon: 'bolt', group: 'المعدات',

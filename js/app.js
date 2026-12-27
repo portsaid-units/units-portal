@@ -22,9 +22,10 @@ const unitLink = v => { const n = unitName(v); return n ? `<a href="#/unit/${enc
 
 /* ---------- القائمة ---------- */
 function drawNav(active) {
+  active = TAB[active]?.parent || active;
   const item = (id, title, ic, n) => `<a href="#/${id}"${id === active ? ' aria-current="page"' : ''}>${icon(ic)}<span>${title}</span>${n != null ? `<b>${n}</b>` : ''}</a>`;
   const groups = [...new Set(TABS.map(t => t.group))];
-  $('#nav').innerHTML = item('home', 'لوحة التحكم', 'home') + item('today', 'أعمال اليوم', 'check') + item('week', 'خطة الأسبوع', 'calendar') + groups.map(g => `<h2>${g}</h2>` + TABS.filter(t => t.group === g).map(t => item(t.id, t.title, t.icon, Store.error[t.id] ? '!' : Store.data[t.id]?.rows.length)).join('')).join('');
+  $('#nav').innerHTML = item('home', 'لوحة التحكم', 'home') + item('today', 'أعمال اليوم', 'check') + item('week', 'خطة الأسبوع', 'calendar') + groups.map(g => `<h2>${g}</h2>` + TABS.filter(t => t.group === g && !t.parent).map(t => item(t.id, t.title, t.icon, Store.error[t.id] ? '!' : Store.data[t.id]?.rows.length)).join('')).join('');
 }
 function drawSync() {
   const n = Object.keys(Store.pending).length, stamp = Object.values(Store.data).map(d => d.stamp).find(Boolean);
@@ -91,6 +92,7 @@ function tabPage(tab, d, params) {
   let extra = '';
   if (tab.id === 'indicators') extra = `<div class="kpis">${kpi('أعلى نسبة إنجاز', unitLink(d.best) || '–', 'حسب تابة المؤشرات', '', 'good')}${kpi('أقل نسبة إنجاز', unitLink(d.worst) || '–', 'حسب تابة المؤشرات', '', 'warn')}${kpi('أكتر أعمال معلقة', unitLink(d.most) || '–', 'حسب تابة المؤشرات')}${kpi('إجمالي الأعمال المعلقة', fmt(d.rows.reduce((a, r) => a + (num(r['أعمال معلقة']) || 0), 0)), 'مجموع كل المنشآت')}</div>` + overview();
   if (tab.id === 'support') { const n = count(d.rows, r => r[S] === 'غير ممضية'); if (n) extra = `<p class="chips"><a href="${esc(link('support', { [S]: 'غير ممضية' }))}">${icon('sign')}الزيارات غير الممضية (${n})</a></p>`; }
+  if (tab.id === 'corrective') extra = correctiveSwitch('corrective');
   if (d.rates?.length) extra = `<p class="note">${d.rates.map(([a, b]) => `${esc(a)}: <b>${esc(b)} ج.م</b>`).join(' · ')}</p>`;
   main.innerHTML = head(tab.title, tab.desc) + extra + (d.rows.length ? `
     <div class="tools"><label class="grow"><span>بحث</span><input type="search" id="q" value="${esc(st.q)}" placeholder="كلمة من أي عمود"></label>
@@ -158,7 +160,7 @@ function homePage() {
   const series = ['تصحيحية', 'وقائية'], bins = timeBins([{ rows: co?.rows || [], col: D, get: () => series[0] }, { rows: pr?.rows || [], col: D, get: () => series[1] }]);
   const bad = HOME.filter(id => Store.error[id] && !Store.data[id]);
   const groups = [...new Set(TABS.map(t => t.group))];
-  const launch = `<nav class="launch" aria-label="صفحات الموقع">${groups.map(x => `<div><h2>${x}</h2><div class="lgrid">${TABS.filter(t => t.group === x).map(t => `<a href="#/${t.id}">${icon(t.icon)}<span>${t.title}</span></a>`).join('')}</div></div>`).join('')}</nav>`;
+  const launch = `<nav class="launch" aria-label="صفحات الموقع">${groups.map(x => `<div><h2>${x}</h2><div class="lgrid">${TABS.filter(t => t.group === x && !t.parent).map(t => `<a href="#/${t.id}">${icon(t.icon)}<span>${t.title}</span></a>`).join('')}</div></div>`).join('')}</nav>`;
   main.innerHTML = `<div class="hero"><div><h1>لوحة التحكم</h1><p>ملخص صيانة الوحدات الصحية والمخازن ببورسعيد</p></div><div class="clock"><b id="ctime"></b><span id="cdate"></span></div><a class="btn" href="#/week">${icon('calendar')}خطة الأسبوع</a></div>` + (bad.length ? bad.map(failed).join('') : '') + `<div class="kpis eight">${kpis}</div>${launch}
     <div class="two"><section class="card"><header><h3>محتاج تدخل</h3></header>${attention}</section><section class="card"><header><h3>الزيارات الجاية</h3><a href="#/week">خطة الأسبوع</a></header>${visits}</section></div>
     <div class="charts">${co && pr && bins.length ? columnChart('الأعطال والزيارات الوقائية شهريًا', bins, series, { 'تصحيحية': 'var(--c2)', 'وقائية': 'var(--c1)' }) : ''}
