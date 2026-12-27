@@ -1,6 +1,6 @@
 /* المستخلصات: قطع الغيار شهر بشهر من تابة «المستخلصات»، وعروض الأسعار، ومستخلصات الصيانة، ومستخلصات الدعم الفني. كل نوع في تبويب.
    المرفقات ملفات PDF في files/claims. ملف جديد = سطر جديد هنا. */
-const CLAIM_FILES = { parts: { '2026-03': 'https://drive.google.com/file/d/15aCnbw7IWSjHPBiqqeffOpigf4R7-Taw/view', '2026-07': 'https://drive.google.com/file/d/13ylwfEY3JDa4C0Kur027Wn2EXr14J-JH/view', '2026-08': 'https://drive.google.com/file/d/1uzfKfN1vB1R9yIH0ZFUKDrDJdIVRcnyZ/view' }, /* لينكات خاصة: بتفتح للإيميلات المصرح لها بس */
+const CLAIM_FILES = { parts: { '2026-03': 'https://drive.google.com/file/d/15aCnbw7IWSjHPBiqqeffOpigf4R7-Taw/view', '2026-07': 'https://drive.google.com/file/d/13ylwfEY3JDa4C0Kur027Wn2EXr14J-JH/view', '2026-08': 'https://drive.google.com/file/d/1uzfKfN1vB1R9yIH0ZFUKDrDJdIVRcnyZ/view', '2026-10': 'https://drive.google.com/file/d/13VvBnD_juGp7gPK86_F2OgPSGhI-j8-c/view' }, /* لينكات خاصة: بتفتح للإيميلات المصرح لها بس */
   maintenance: {}, support: { '2026-09': 'support-2026-09.pdf', '2026-10': 'support-2026-10.pdf', '2026-11': 'support-2026-11.pdf' },
   quotes: { POQ150: 'poq150.pdf', POQ151: 'poq151.pdf', POQ153: 'poq153.pdf', POQ155: 'poq155.pdf', POQ156: 'poq156.pdf' } };
 const CU = 'الإجمالي', CM = 'الشهر', CI = 'البند', CD = 'تاريخ التركيب';
