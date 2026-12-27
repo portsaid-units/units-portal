@@ -28,7 +28,7 @@ function todayItem(t, r, t0) {
     else { const i = work.lastIndexOf(' | '); if (i > 0) { why = work.slice(i + 3).replace(/^بحاجة لمتابعة:\s*/, ''); work = work.slice(0, i); } } // التابة دي مفيهاش عمود ملاحظات
   }
   const until = open && untilDate(r, t0), by = t.by(r);
-  return `<li><div><b>${unitLink(r[F] || 'منشأة غير محددة')}</b><p class="twork">${esc(work)}</p>${by && by !== '—' ? `<p>${esc(by)}</p>` : ''}${why ? `<p class="twhy"><b>السبب:</b> ${esc(why)}</p>` : ''}</div>
+  return `<li><div><b>${unitLink(r[F] || 'منشأة غير محددة')}</b><p class="twork">${rowLink(t.id, r, esc(work))}</p>${by && by !== '—' ? `<p>${esc(by)}</p>` : ''}${why ? `<p class="twhy"><b>السبب:</b> ${esc(why)}</p>` : ''}</div>
     <div class="tstate"><span class="badge ${tone}">${icon(tone === 'late' ? 'info' : tone)}${esc(s)}</span>${until ? `<span class="tuntil">${tone === 'late' ? 'مؤجل لحد' : 'معلق لحد'} <time dir="ltr">${fmtDate(until)}</time></span>` : ''}</div></li>`;
 }
 

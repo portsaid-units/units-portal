@@ -10,7 +10,7 @@ function weekModel(rows, start, day) {
   const all = [...new Set(inWeek.map(r => r['@' + D]))].sort();
   const days = all.filter(d => !day || d === day).map(d => {
     const list = inWeek.filter(r => r['@' + D] === d), jobs = new Map();
-    for (const r of list) { const w = r['العمل المطلوب'].replace(/\s*\(مستهلكات\)/, '') || 'زيارة'; if (!jobs.has(w)) jobs.set(w, []); jobs.get(w).push({ unit: r[F], team: r['المجموعة'] === '—' ? '' : r['المجموعة'], done: isClosed(r[S]), late: isLate(r) }); }
+    for (const r of list) { const w = r['العمل المطلوب'].replace(/\s*\(مستهلكات\)/, '') || 'زيارة'; if (!jobs.has(w)) jobs.set(w, []); jobs.get(w).push({ row: r._row, unit: r[F], team: r['المجموعة'] === '—' ? '' : r['المجموعة'], done: isClosed(r[S]), late: isLate(r) }); }
     return { d, n: list.length, jobs: [...jobs].sort((a, b) => b[1].length - a[1].length) };
   });
   return { all, days, title: day ? `خطة ${DAY_NAMES[dow(day)]}` : 'خطة الأسبوع', range: day ? `${dayMonth(day)} ${day.slice(0, 4)}` : `${dayMonth(start)} – ${dayMonth(addDays(start, 6))} ${addDays(start, 6).slice(0, 4)}` };
@@ -26,7 +26,7 @@ function weekPage(d) {
     <button class="btn" id="wimg" ${m.days.length ? '' : 'disabled'}>${icon('down')}صورة لواتساب</button>
     <div class="wdays" role="group" aria-label="اختيار اليوم"><button aria-pressed="${!st.day}" data-day="">الأسبوع كله</button>${m.all.map(x => `<button aria-pressed="${st.day === x}" data-day="${x}">${x === t0 ? 'النهارده' : DAY_NAMES[dow(x)]}</button>`).join('')}</div></div>
   <article class="week${st.day ? ' single' : ''}"><header><div><h1>${esc(m.title)}</h1><p>صيانة الوحدات الصحية – بورسعيد</p></div><strong>${esc(m.range)}</strong></header>
-    ${m.days.length ? `<div class="wgrid">${m.days.map(x => `<section class="wday${x.d === t0 ? ' today' : ''}"><h2><span>${DAY_NAMES[dow(x.d)]}</span><time>${dayMonth(x.d)}</time></h2>${x.jobs.map(([w, us]) => `<div class="wjob"><h3>${esc(w)}</h3><ul>${us.map(u => `<li><b>${esc(u.unit)}</b>${u.done ? badge('تم') : u.late ? '<span class="badge bad">متأخر</span>' : ''}${u.team ? `<span class="team">${esc(u.team)}</span>` : ''}</li>`).join('')}</ul></div>`).join('')}</section>`).join('')}</div>` : empty('مفيش زيارات في الأسبوع ده', 'اختار أسبوع تاني، أو ضيف الزيارات في تابة الخطط وخط السير.')}</article>`;
+    ${m.days.length ? `<div class="wgrid">${m.days.map(x => `<section class="wday${x.d === t0 ? ' today' : ''}"><h2><span>${DAY_NAMES[dow(x.d)]}</span><time>${dayMonth(x.d)}</time></h2>${x.jobs.map(([w, us]) => `<div class="wjob"><h3>${esc(w)}</h3><ul>${us.map(u => `<li><b>${rowLink('plans', { _row: u.row }, esc(u.unit))}</b>${u.done ? badge('تم') : u.late ? '<span class="badge bad">متأخر</span>' : ''}${u.team ? `<span class="team">${esc(u.team)}</span>` : ''}</li>`).join('')}</ul></div>`).join('')}</section>`).join('')}</div>` : empty('مفيش زيارات في الأسبوع ده', 'اختار أسبوع تاني، أو ضيف الزيارات في تابة الخطط وخط السير.')}</article>`;
 }
 
 /* رسم الخطة على Canvas مباشرة: نفس النتيجة على كل الأجهزة ومن غير قص */

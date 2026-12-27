@@ -27,7 +27,7 @@ PARSERS.claims = (raw, tab) => {
 };
 
 const pdfLink = (file, name) => /^https:/.test(file || '') ? `<a class="btn ghost" href="${file}" target="_blank" rel="noopener noreferrer">${icon('down')}فتح من Drive</a>` : file ? `<a class="btn ghost" href="files/claims/${file}" download="${esc(name)}.pdf">${icon('down')}تحميل PDF</a>` : '<span class="badge mute">المرفق لسه متضافش</span>';
-const fileList = items => `<ul class="alist files">${items.map(([name, file, sub]) => `<li>${icon('box')}<div><b>${esc(name)}</b>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${pdfLink(file, name)}</li>`).join('')}</ul>`;
+const fileList = items => `<ul class="alist files">${items.map(([name, file, sub, href]) => `<li>${icon('box')}<div><b>${href ? to(href, esc(name)) : esc(name)}</b>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${pdfLink(file, name)}</li>`).join('')}</ul>`;
 const plainTable = (heads, rows) => `<div class="scroll"><table class="data"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${esc(heads[i])}">${c || '<span class="nil">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const dateCell = s => { const d = parseDate(s); return d ? `<time dir="ltr">${fmtDate(d)}</time>` : esc(s); };
 
@@ -75,15 +75,20 @@ function coverHTML(d, m) {
   const sum = total(d.rows.filter(r => r._m === m)), row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   return `<section class="card">${title}<dl class="kv">${row('عدد المعاملات (مبدئي)', c.deals ?? '–')}${row('إجمالي المبلغ', c.sum == null ? '–' : egp(c.sum))}${row('عدد الوحدات', c.units ?? '–')}${row('عدد سطور البنود', c.lines ?? '–')}</dl>${c.names ? `<p class="hint"><b>الوحدات:</b> ${esc(c.names)}</p>` : ''}${c.sum != null && Math.abs(c.sum - sum) > .05 ? `<p class="hint">تنبيه: مجموع البنود ${egp(sum)} مختلف عن الملخص.</p>` : ''}</section>`;
 }
+/* رقم المعاملة بيفتح بنود نفس الوحدة في نفس الشهر، لو ليها بنود */
+function gapLink(d, g) {
+  const key = s => norm(s || '').replace(/^(وحده|مركز)\s+/, ''), r = d.rows.find(r => r._m && norm(AR_MONTHS[r._m.slice(5) - 1]) === g.m && key(r[F]) === key(g.unit));
+  return r ? to(link('claims', { m: r._m, q: r[F] }), esc(g.no)) : esc(g.no);
+}
 function gapsHTML(d, m) {
   const list = d.gaps.filter(g => m === 'all' || g.m === norm(AR_MONTHS[m.slice(5) - 1])), ask = g => /تأكيد/.test(g.st); if (!list.length) return '';
-  return `<section class="card tablecard"><header><h3>نواقص المستخلص <small>${list.length}</small></h3>${list.some(ask) ? `<span class="badge sign">${icon('sign')}${count(list, ask)} محتاج تأكيد</span>` : ''}</header>${plainTable(['الشهر', 'رقم المعاملة', 'الوحدة / المركز', 'الناقص', 'الحالة', 'ملاحظة'], list.map(g => [esc(g.month), esc(g.no), unitLink(g.unit), esc(g.what), `<span class="badge ${ask(g) ? 'sign' : 'warn'}">${icon(ask(g) ? 'sign' : 'warn')}${esc(g.st || 'ناقص')}</span>`, esc(g.note)]))}</section>`;
+  return `<section class="card tablecard"><header><h3>نواقص المستخلص <small>${list.length}</small></h3>${list.some(ask) ? `<span class="badge sign">${icon('sign')}${count(list, ask)} محتاج تأكيد</span>` : ''}</header>${plainTable(['الشهر', 'رقم المعاملة', 'الوحدة / المركز', 'الناقص', 'الحالة', 'ملاحظة'], list.map(g => [esc(g.month), gapLink(d, g), unitLink(g.unit), esc(g.what), `<span class="badge ${ask(g) ? 'sign' : 'warn'}">${icon(ask(g) ? 'sign' : 'warn')}${esc(g.st || 'ناقص')}</span>`, esc(g.note)]))}</section>`;
 }
 /* جوه صفحة الدعم الفني: كل زيارة نتيجتها بتبدأ بـ «مستخلص <شهر> <سنة>:» */
 function supportClaims(d) {
   const by = {}; for (const r of d.rows) { const m = (r['نتيجة الزيارة'] || '').match(/^مستخلص\s+(\S+\s+\d{4})/), k = m && monthKey(m[1]); if (k) (by[k] ||= []).push(r); }
   const keys = [...new Set([...Object.keys(by), ...Object.keys(CLAIM_FILES.support)])].sort().reverse(); if (!keys.length) return '';
-  return `<h2 class="sec">مستخلصات الدعم الفني</h2><section class="card">${fileList(keys.map(k => { const v = by[k] || [], done = count(v, r => isClosed(r[S])); return ['مستخلص دعم فني ' + monthName(k), CLAIM_FILES.support[k], `${v.length} زيارات: ${done} تم و${v.length - done} معلق`]; }))}</section>`;
+  return `<h2 class="sec">مستخلصات الدعم الفني</h2><section class="card">${fileList(keys.map(k => { const v = by[k] || [], done = count(v, r => isClosed(r[S])); return ['مستخلص دعم فني ' + monthName(k), CLAIM_FILES.support[k], `${v.length} زيارات: ${done} تم و${v.length - done} معلق`, v.length ? link('support', { q: 'مستخلص ' + monthName(k) }) : '']; }))}</section>`;
 }
 main.addEventListener('click', e => {
   const b = e.target.closest('button'), d = Store.data.claims, st = UI.claims; if (!b || !d || !st || !/^#\/claims\b/.test(location.hash)) return;

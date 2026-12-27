@@ -20,6 +20,10 @@ const link = (id, q) => `#/${id}` + (q ? '?' + new URLSearchParams(q) : '');
 const unitName = v => { const u = Store.data.units?.units; if (!u || !v) return ''; const n = v.replace(/^وحدة\s+/, ''); return u.some(x => x.name === n) ? n : ''; };
 const unitLink = v => { const n = unitName(v); return n ? `<a href="#/unit/${encodeURIComponent(n)}">${esc(v)}</a>` : esc(v); };
 
+/* لينك لصف واحد جوه جدول تابته */
+const to = (href, html) => `<a class="rowlink" href="${esc(href)}">${html}</a>`;
+const rowLink = (id, r, html) => r._row ? `<a class="rowlink" href="${esc(link(id, { row: r._row }))}">${html}</a>` : html;
+
 /* ---------- القائمة ---------- */
 function drawNav(active) {
   active = TAB[active]?.parent || active;
@@ -75,6 +79,7 @@ const defKpis = r => [['عدد السجلات', r.length], ...(r.length && S in 
 
 function filterRows(tab, d, st) {
   const q = norm(st.q).split(' ').filter(Boolean);
+  if (st.row) return d.rows.filter(r => r._row === st.row);
   let rows = d.rows.filter(r => Object.entries(st.f).every(([c, v]) => !v || (c === '@m' ? (r['@' + D] || '').startsWith(v) : r[c] === v)) && (!q.length || (t => q.every(w => t.includes(w)))(norm(d.cols.map(c => r[c.key] + ' ' + (r['@' + c.key] ? fmtDate(r['@' + c.key]) : '')).join(' ')))));
   const [c, dir] = st.sort;
   if (c) {
@@ -86,7 +91,7 @@ function filterRows(tab, d, st) {
 function tabPage(tab, d, params) {
   const has = c => d.cols.some(x => x.key === c), dated = d.rows.some(r => r['@' + D]);
   const st = UI[tab.id] ||= { q: '', f: {}, sort: dated ? [D, tab.sort === 'asc' ? 1 : -1] : ['', 1], page: 1, allCols: false };
-  if (params && [...params].length) { st.f = Object.fromEntries([...params].filter(([k]) => k !== 'q')); st.q = params.get('q') || ''; st.page = 1; }
+  if (params && [...params].length) { st.row = +params.get('row') || 0; st.f = Object.fromEntries([...params].filter(([k]) => k !== 'q' && k !== 'row')); st.q = params.get('q') || ''; st.page = 1; } else if (params) st.row = 0;
   const months = [...new Set(d.rows.map(r => (r['@' + D] || '').slice(0, 7)).filter(Boolean))].sort().reverse();
   const sel = (key, label, opts) => `<label><span>${esc(label)}</span><select data-f="${esc(key)}"><option value="">الكل</option>${opts.map(([v, t]) => `<option value="${esc(v)}"${st.f[key] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   let extra = '';
@@ -94,6 +99,7 @@ function tabPage(tab, d, params) {
   if (tab.id === 'support') { const n = count(d.rows, r => r[S] === 'غير ممضية'); if (n) extra = `<p class="chips"><a href="${esc(link('support', { [S]: 'غير ممضية' }))}">${icon('sign')}الزيارات غير الممضية (${n})</a></p>`; }
   if (tab.id === 'corrective') extra = correctiveSwitch('corrective');
   if (d.rates?.length) extra = `<p class="note">${d.rates.map(([a, b]) => `${esc(a)}: <b>${esc(b)} ج.م</b>`).join(' · ')}</p>`;
+  if (st.row) extra += `<p class="note">معروض سجل واحد بس. <a href="#/${tab.id}">عرض كل السجلات</a></p>`;
   main.innerHTML = head(tab.title, tab.desc) + extra + (d.rows.length ? `
     <div class="tools"><label class="grow"><span>بحث</span><input type="search" id="q" value="${esc(st.q)}" placeholder="كلمة من أي عمود"></label>
       ${tab.filters.filter(has).map(c => sel(c, c, tally(d.rows, r => r[c]).map(([v, n]) => [v, `${v} (${n})`]))).join('')}
@@ -112,7 +118,7 @@ function overview() {
 function drawResults(tab, d, st) {
   const rows = filterRows(tab, d, st), pages = Math.max(1, Math.ceil(rows.length / PAGE)); st.page = Math.min(st.page, pages);
   const used = d.cols.filter(c => d.rows.some(r => r[c.key])), cols = st.allCols ? d.cols : used, hidden = d.cols.length - used.length;
-  const part = rows.slice((st.page - 1) * PAGE, st.page * PAGE), filtered = st.q || Object.values(st.f).some(Boolean);
+  const part = rows.slice((st.page - 1) * PAGE, st.page * PAGE), filtered = st.row || st.q || Object.values(st.f).some(Boolean);
   const ks = tab.id === 'indicators' ? [] : (tabKpis[tab.id] || defKpis)(rows);
   const long = c => d.rows.some(r => (r[c.key] || '').length > 45);
   const mini = rows.length > 2 ? tabCharts(tab, d, rows) : '';
@@ -152,10 +158,10 @@ function homePage() {
   add('notes', r => open(r) && r['@الديدلاين'] && r['@الديدلاين'] <= t7, r => `${r['المطلوب']} (قبل ${fmtDate(r['@الديدلاين'])})`, r => isLate(r) ? 'متأخر' : r[S]);
   add('ups', open, r => `UPS ${r['جهاز UPS والقدرة']}${r['ملاحظات'] ? ': ' + r['ملاحظات'] : ''}`, r => r[S]);
   add('corrective', open, r => r['وصف العطل'], r => r[S]);
-  const attention = A.length ? `<ul class="alist">${A.slice(0, 9).map(a => `<li>${icon(TAB[a.id].icon)}<div><b>${unitLink(a.r[F])}</b><p>${esc(a.txt)}</p></div>${badge(a.st)}</li>`).join('')}</ul>${A.length > 9 ? `<p class="hint">و${A.length - 9} بنود تانية في صفحاتها.</p>` : ''}` : empty('مفيش حاجة مستعجلة', 'كل المسجل سليم.');
+  const attention = A.length ? `<ul class="alist">${A.slice(0, 9).map(a => `<li>${icon(TAB[a.id].icon)}<div><b>${unitLink(a.r[F])}</b><p>${rowLink(a.id, a.r, esc(a.txt))}</p></div>${badge(a.st)}</li>`).join('')}</ul>${A.length > 9 ? `<p class="hint">و${A.length - 9} بنود تانية في صفحاتها.</p>` : ''}` : empty('مفيش حاجة مستعجلة', 'كل المسجل سليم.');
   const next = (g('plans') || []).filter(r => open(r) && r['@' + D] >= t0).sort((a, b) => a['@' + D].localeCompare(b['@' + D]));
   const days = [...new Set(next.map(r => r['@' + D]))].slice(0, 2);
-  const visits = days.length ? days.map(d => `<h4>${d === t0 ? 'النهارده' : d === todayISO(1) ? 'بكرة' : ''} <time dir="ltr">${fmtDate(d)}</time></h4><ul class="vlist">${next.filter(r => r['@' + D] === d).slice(0, 5).map(r => `<li><b>${unitLink(r[F])}</b><span>${esc(r['العمل المطلوب'])}</span><em>${esc(r['المجموعة'] === '—' ? 'بدون مجموعة' : r['المجموعة'])}</em></li>`).join('')}</ul>${count(next, r => r['@' + D] === d) > 5 ? `<p class="hint">و${count(next, r => r['@' + D] === d) - 5} زيارات كمان</p>` : ''}`).join('') : empty('مفيش زيارات مخططة', 'ضيف الزيارات في تابة الخطط وخط السير.');
+  const visits = days.length ? days.map(d => `<h4>${d === t0 ? 'النهارده' : d === todayISO(1) ? 'بكرة' : ''} <time dir="ltr">${fmtDate(d)}</time></h4><ul class="vlist">${next.filter(r => r['@' + D] === d).slice(0, 5).map(r => `<li><b>${unitLink(r[F])}</b><span>${rowLink('plans', r, esc(r['العمل المطلوب']))}</span><em>${esc(r['المجموعة'] === '—' ? 'بدون مجموعة' : r['المجموعة'])}</em></li>`).join('')}</ul>${count(next, r => r['@' + D] === d) > 5 ? `<p class="hint">و${count(next, r => r['@' + D] === d) - 5} زيارات كمان</p>` : ''}`).join('') : empty('مفيش زيارات مخططة', 'ضيف الزيارات في تابة الخطط وخط السير.');
   const co = Store.data.corrective, pr = Store.data.preventive, su = Store.data.suspended;
   const series = ['تصحيحية', 'وقائية'], bins = timeBins([{ rows: co?.rows || [], col: D, get: () => series[0] }, { rows: pr?.rows || [], col: D, get: () => series[1] }]);
   const bad = HOME.filter(id => Store.error[id] && !Store.data[id]);
@@ -189,7 +195,7 @@ function unitPage(d, name) {
   const u = d.units.find(x => x.name === name);
   if (!u) { main.innerHTML = empty('المنشأة دي مش موجودة', 'ارجع لقائمة ملفات الوحدات.'); return; }
   const kv = o => `<dl class="kv">${o.map(([k, v]) => `<div><dt>${k}</dt><dd>${v || '<span class="nil">غير مسجل</span>'}</dd></div>`).join('')}</dl>`, dt = s => { const x = parseDate(s); return x ? fmtDate(x) : esc(s); };
-  main.innerHTML = `<a class="crumb" href="#/units">${icon('back')}ملفات الوحدات</a>` + head(u.name, 'ملف المنشأة') + `<div class="kpis">${kpi('أعمال مفتوحة', u.open, '', '', u.open ? 'warn' : '')}${kpi('أعمال تمت', u.done, '', '', u.done ? 'good' : '')}${kpi('زيارات مخططة', u.planned)}</div>
+  main.innerHTML = `<a class="crumb" href="#/units">${icon('back')}ملفات الوحدات</a>` + head(u.name, 'ملف المنشأة', `<a class="btn ghost" href="${esc(link('search', { q: u.name }))}">${icon('search')}كل سجلات المنشأة</a>`) + `<div class="kpis">${kpi('أعمال مفتوحة', u.open, '', '', u.open ? 'warn' : '')}${kpi('أعمال تمت', u.done, '', '', u.done ? 'good' : '')}${kpi('زيارات مخططة', u.planned)}</div>
     <div class="two even"><section class="card"><header><h3>المولد</h3></header>${kv([['الموديل', esc(u.gen.model)], ['ساعات التشغيل', esc(u.gen.hours)], ['آخر تغيير', dt(u.gen.last || '')], ['الحالة', u.gen.state && badge(u.gen.state)]])}</section><section class="card"><header><h3>UPS</h3></header>${kv([['الموديل', esc(u.ups.model)], ['آخر تغيير', dt(u.ups.last || '')], ['الحالة', u.ups.state && badge(u.ups.state)]])}</section></div>
     ${u.sections.map(s => `<section class="card tablecard"><header><h3>${esc(s.title)} <small>${s.rows.length}</small></h3></header>${s.rows.length ? `<div class="scroll"><table class="data"><thead><tr>${s.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r => `<tr>${s.cols.map((c, i) => { const v = (r[i] || '').replace(/\|?\s*⏰\s*/g, ' ').trim(), iso = parseDate(v); return `<td data-l="${esc(c)}"${v.length > 45 ? ' class="long"' : ''}${v ? '' : ' data-nil'}>${!v ? '<span class="nil">–</span>' : iso ? `<time dir="ltr">${fmtDate(iso)}</time>` : c === S || c === 'النتيجة' ? badge(v) : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="none">مفيش سجلات</p>'}</section>`).join('')}`;
 }
@@ -202,7 +208,7 @@ function searchPage(q) {
   const w = norm(q).split(' ').filter(Boolean); let total = 0;
   const out = !w.length ? '' : TABS.filter(t => Store.data[t.id]?.cols && t.id !== 'indicators').map(t => {
     const d = Store.data[t.id], hits = d.rows.filter(r => { const s = norm(d.cols.map(c => r[c.key]).join(' ')); return w.every(x => s.includes(x)); }); total += hits.length;
-    return hits.length ? `<section class="card"><header><h3>${t.title} <small>${hits.length}</small></h3><a href="${esc(link(t.id, { q }))}">افتح في الجدول</a></header><ul class="alist">${hits.slice(0, 4).map(r => `<li>${icon(t.icon)}<div><b>${unitLink(r[F] || r['العربية'] || '')}</b><p>${esc(d.cols.filter(c => r[c.key] && ![F, S, D].includes(c.key)).slice(0, 3).map(c => r[c.key]).join(' · '))}</p></div>${r['@' + D] ? `<time dir="ltr">${fmtDate(r['@' + D])}</time>` : ''}</li>`).join('')}</ul></section>` : '';
+    return hits.length ? `<section class="card"><header><h3>${t.title} <small>${hits.length}</small></h3><a href="${esc(link(t.id, { q }))}">افتح في الجدول</a></header><ul class="alist">${hits.slice(0, 4).map(r => `<li>${icon(t.icon)}<div><b>${unitLink(r[F] || r['العربية'] || '')}</b><p>${esc(d.cols.filter(c => r[c.key] && ![F, S, D].includes(c.key)).slice(0, 3).map(c => r[c.key]).join(' · ') || 'افتح السجل').replace(/^.*$/s, x => t.id === 'claims' ? to(link('claims', { q: r[CI] }), x) : t.parse === 'units' || t.id === 'static' ? x : rowLink(t.id, r, x))}</p></div>${r['@' + D] ? `<time dir="ltr">${fmtDate(r['@' + D])}</time>` : ''}</li>`).join('')}</ul></section>` : '';
   }).join('');
   const units = w.length ? (Store.data.units?.units || []).filter(u => w.every(x => norm(u.name).includes(x))) : [];
   main.innerHTML = head(`نتائج «${q}»`, total + ' سجل') + (units.length ? `<p class="chips">${units.map(u => `<a href="#/unit/${encodeURIComponent(u.name)}">${icon('building')}${esc(u.name)}</a>`).join('')}</p>` : '') + (out || (units.length ? '' : empty('مفيش نتائج', 'جرّب كلمة أقصر أو اسم المنشأة.')));
@@ -240,6 +246,7 @@ function closeMenu() { document.body.classList.remove('open'); $('#menu').setAtt
 
 main.addEventListener('input', e => {
   const c = current(); if (!c) return; const [t, d, st] = c, el = e.target;
+  if (st.row && (el.id === 'q' || el.dataset.f)) { st.row = 0; main.querySelector('.note a')?.closest('.note').remove(); }
   if (el.id === 'q') { st.q = el.value; st.page = 1; drawResults(t, d, st); }
   else if (el.dataset.f) { st.f[el.dataset.f] = el.value; st.page = 1; drawResults(t, d, st); }
   else if (el.id === 'uq') { st.q = el.value; drawUnits(d, st); }
