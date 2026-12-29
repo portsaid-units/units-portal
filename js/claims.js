@@ -2,7 +2,7 @@
    المرفقات ملفات PDF في files/claims. ملف جديد = سطر جديد هنا. */
 const CLAIM_FILES = { parts: { '2026-03': 'https://drive.google.com/file/d/15aCnbw7IWSjHPBiqqeffOpigf4R7-Taw/view', '2026-07': 'https://drive.google.com/file/d/13ylwfEY3JDa4C0Kur027Wn2EXr14J-JH/view', '2026-08': 'https://drive.google.com/file/d/1uzfKfN1vB1R9yIH0ZFUKDrDJdIVRcnyZ/view', '2026-09': 'https://drive.google.com/file/d/1oEPhQeQdvKWPDjEhy7oNbeAoawGKlMSJ/view', '2026-10': 'https://drive.google.com/file/d/13VvBnD_juGp7gPK86_F2OgPSGhI-j8-c/view', '2026-11': 'https://drive.google.com/file/d/1gf54tBxJD5ulCAeMoW5omCgrgsGs_dlX/view' }, /* لينكات خاصة: بتفتح للإيميلات المصرح لها بس */
   partsExtra: { '2026-09': [['مستخلص كباسات التكييف', 'https://drive.google.com/file/d/14wuH8D0I6gLOLSdP9kYq_v8k6gOkuvGS/view']] }, /* ملف تاني لنفس الشهر، خاص برضه */
-  maintenance: {}, support: { '2026-09': 'support-2026-09.pdf', '2026-10': 'support-2026-10.pdf', '2026-11': 'support-2026-11.pdf' },
+  maintenance: { '2026-11': 'https://drive.google.com/file/d/1m328-NbWNRjPOv_iIBnWGF3_70HcJqQJ/view' }, support: { '2026-09': 'support-2026-09.pdf', '2026-10': 'support-2026-10.pdf', '2026-11': 'support-2026-11.pdf' },
   quotes: { POQ150: 'poq150.pdf', POQ151: 'poq151.pdf', POQ153: 'poq153.pdf', POQ155: 'poq155.pdf', POQ156: 'poq156.pdf' } };
 const CU = 'الإجمالي', CM = 'الشهر', CI = 'البند', CD = 'تاريخ التركيب';
 const egp = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
