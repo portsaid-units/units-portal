@@ -4,6 +4,8 @@ const CLAIM_FILES = { parts: { '2026-03': 'https://drive.google.com/file/d/15aCn
   partsExtra: { '2026-09': [['مستخلص كباسات التكييف', 'https://drive.google.com/file/d/14wuH8D0I6gLOLSdP9kYq_v8k6gOkuvGS/view']] }, /* ملف تاني لنفس الشهر، خاص برضه */
   maintenance: { '2026-11': 'https://drive.google.com/file/d/1m328-NbWNRjPOv_iIBnWGF3_70HcJqQJ/view' }, support: { '2026-09': 'support-2026-09.pdf', '2026-10': 'support-2026-10.pdf', '2026-11': 'support-2026-11.pdf' },
   quotes: { POQ150: 'poq150.pdf', POQ151: 'poq151.pdf', POQ153: 'poq153.pdf', POQ155: 'poq155.pdf', POQ156: 'poq156.pdf' } };
+/* أغلفة الدعم الفني: مساندة وعن الإدارة الهندسية ماضيين، والاعتماد فاضي */
+const SUPPORT_COVERS = { '2026-09': 'توقيع «يعتمد» ناقص على الغلاف', '2026-10': 'توقيع «يعتمد» ناقص على الغلاف', '2026-11': 'توقيع «يعتمد» ناقص على الغلاف' };
 const CU = 'الإجمالي', CM = 'الشهر', CI = 'البند', CD = 'تاريخ التركيب';
 const egp = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
 const total = rows => rows.reduce((a, r) => a + (num(r[CU]) || 0), 0);
@@ -27,15 +29,15 @@ PARSERS.claims = (raw, tab) => {
   rows.forEach(r => { r._m = monthKey(r[CM]); });
   const quotes = q < 0 ? [] : raw.slice(h + 1).filter(r => /^POQ/i.test(r[q] || '')).map(r => ({ no: r[q], date: r[q + 1], what: r[q + 2], place: r[q + 3], sum: num(r[q + 4]) || 0, st: r[q + 5] }));
   const sheet = {}; raw.slice(h).forEach(r => { const m = (r[7] || '').match(/^إجمالي\s+(\S+)$/), v = num(r[8]); if (m && v != null) sheet[norm(m[1])] = v; });
-  const n = raw[h].findIndex(c => /^نواقص/.test(c)), side = n < 0 ? [] : raw.slice(h + 1).map(r => r.slice(n, n + 6)), at = side.findIndex(r => /^ملخص/.test(r[0]));
+  const n = raw[h].findIndex(c => /^نواقص/.test(c)), side = n < 0 ? [] : raw.slice(h + 1).map(r => r.slice(n, n + 7)), at = side.findIndex(r => /^ملخص/.test(r[0]));
   const isMonth = s => AR_MONTHS.some(x => norm(x) === norm(s.split(' ')[0]));
-  const gaps = side.slice(0, at < 0 ? undefined : at).filter(r => r[0] && isMonth(r[0])).map(r => ({ m: norm(r[0].split(' ')[0]), month: r[0], no: r[1], unit: r[2], what: r[3], st: r[4], note: r[5] }));
+  const gaps = side.slice(0, at < 0 ? undefined : at).filter(r => r[0] && isMonth(r[0])).map(r => ({ m: norm(r[0].split(' ')[0]), month: r[0], no: r[1], unit: r[2], what: r[3], st: r[4], note: r[5], page: r[6] }));
   const cover = {}; if (at >= 0) side.slice(at + 1).filter(r => r[0] && isMonth(r[0])).forEach(r => { cover[norm(r[0].split(' ')[0])] = { deals: num(r[1]), sum: num(r[2]), units: num(r[3]), lines: num(r[4]), names: r[5] }; });
   return { header: h + 1, cols, rows, quotes, sheet, gaps, cover };
 };
 
 const pdfLink = (file, name) => /^https:/.test(file || '') ? `<a class="btn ghost" href="${file}" target="_blank" rel="noopener noreferrer">${icon('down')}فتح من Drive</a>` : file ? `<a class="btn ghost" href="files/claims/${file}" download="${esc(name)}.pdf">${icon('down')}تحميل PDF</a>` : '<span class="badge mute">المرفق لسه متضافش</span>';
-const fileList = items => `<ul class="alist files">${items.map(([name, file, sub, href]) => `<li>${icon('box')}<div><b>${href ? to(href, esc(name)) : esc(name)}</b>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${pdfLink(file, name)}</li>`).join('')}</ul>`;
+const fileList = items => `<ul class="alist files">${items.map(([name, file, sub, href, note]) => `<li>${icon('box')}<div><b>${href ? to(href, esc(name)) : esc(name)}</b>${sub ? `<p>${esc(sub)}</p>` : ''}${note || ''}</div>${pdfLink(file, name)}</li>`).join('')}</ul>`;
 const plainTable = (heads, rows, hrefs = []) => `<div class="scroll"><table class="data"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, n) => `<tr${rowAttr(hrefs[n])}>${r.map((c, i) => `<td data-l="${esc(heads[i])}">${c || '<span class="nil">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const dateCell = s => { const d = parseDate(s); return d ? `<time dir="ltr">${fmtDate(d)}</time>` : esc(s); };
 
@@ -61,13 +63,14 @@ function drawClaims(d, st) {
   const sum = total(rows), val = r => num(r[CU]), byUnit = tally(rows, r => r[F], val), byItem = tally(rows, r => r[CI], val), months = [...new Set(d.rows.map(r => r._m).filter(Boolean))].sort();
   const want = st.m === 'all' ? null : d.sheet[norm(AR_MONTHS[st.m.slice(5) - 1])], full = total(inMonth);
   const shown = st.all ? rows : rows.slice(0, PAGE), files = st.m === 'all' ? months.slice().reverse() : [st.m];
+  const seen = new Set(), unitGaps = r => { const k = r._m + placeKey(r[F]); if (seen.has(k)) return ''; seen.add(k); return signGaps(d, r._m, g => placeKey(g.unit) === placeKey(r[F])); }; // مرة واحدة لكل وحدة في الشهر
   $('#cres').innerHTML = !rows.length ? empty('مفيش نتائج', 'جرّب كلمة تانية.') : `
     <div class="kpis">${kpi('إجمالي المستخلص', egp(sum).replace(' ج.م', ' <small>ج.م</small>'))}${kpi('عدد البنود', rows.length)}${kpi('عدد الوحدات', byUnit.length)}${kpi('أعلى وحدة', esc(byUnit[0][0]), esc(egp(byUnit[0][1])))}</div>
     ${want != null && Math.abs(want - full) > .05 ? `<p class="hint">تنبيه: مجموع البنود ${egp(full)}، والإجمالي المكتوب في الشيت ${egp(want)}.</p>` : ''}
     <div class="charts">${st.m === 'all' ? barChart('قيمة المستخلصات حسب الشهر', months.map(m => [monthName(m), total(rows.filter(r => r._m === m))]), { unit: 'ج.م' }) : ''}${barChart('القيمة حسب الوحدة', byUnit, { unit: 'ج.م' })}${barChart('أعلى البنود قيمة', byItem, { unit: 'ج.م' })}${barChart('أكتر الوحدات بنودًا', tally(rows, r => r[F]), { top: 8 })}${barChart('عدد البنود حسب النوع (تصنيف تلقائي من الاسم)', tally(rows, partType))}${st.m === 'all' ? barChart('عدد البنود حسب الشهر', months.map(m => [monthName(m), count(rows, r => r._m === m)]), { top: 12 }) : ''}${donutOf('حالة نواقص المستخلص', d.gaps.filter(g => st.m === 'all' || g.m === norm(AR_MONTHS[st.m.slice(5) - 1])), g => g.st || 'ناقص')}</div>
     ${st.m === 'all' ? '' : coverHTML(d, st.m)}
     <section class="card tablecard"><header><h3>${st.m === 'all' ? 'البنود' : 'بنود الفاتورة'} <small>${rows.length}</small></h3>${rows.length > PAGE ? `<button class="btn ghost" type="button" id="call">${st.all ? 'عرض أول ' + PAGE : 'عرض الكل'}</button>` : ''}</header>
-    ${plainTable([...(st.m === 'all' ? [CM] : []), CD, 'الوحدة / المركز', CI, 'العدد', 'سعر الوحدة', CU], shown.map(r => [...(st.m === 'all' ? [esc(r[CM])] : []), dateCell(r[CD]), unitLink(r[F]), to(link('claims', { q: r[CI] }), esc(r[CI])), esc(r['العدد']), num(r['سعر الوحدة']) == null ? '' : `<span class="n">${egp(num(r['سعر الوحدة']))}</span>`, num(r[CU]) == null ? '' : `<span class="n">${egp(num(r[CU]))}</span>`]), shown.map(r => link('claims', { q: r[CI] })))}</section>
+    ${plainTable([...(st.m === 'all' ? [CM] : []), CD, 'الوحدة / المركز', CI, 'العدد', 'سعر الوحدة', CU], shown.map(r => [...(st.m === 'all' ? [esc(r[CM])] : []), dateCell(r[CD]), unitLink(r[F]) + unitGaps(r), to(link('claims', { q: r[CI] }), esc(r[CI])), esc(r['العدد']), num(r['سعر الوحدة']) == null ? '' : `<span class="n">${egp(num(r['سعر الوحدة']))}</span>`, num(r[CU]) == null ? '' : `<span class="n">${egp(num(r[CU]))}</span>`]), shown.map(r => link('claims', { q: r[CI] })))}</section>
     ${gapsHTML(d, st.m)}
     <section class="card"><header><h3>تحميل المرفقات</h3></header>${fileList(files.flatMap(m => [['مستخلص قطع غيار ' + monthName(m), CLAIM_FILES.parts[m], CLAIM_FILES.parts[m] ? 'النسخة الممضية والمختومة. بتفتح للإيميلات المصرح لها بس.' : ''], ...(CLAIM_FILES.partsExtra[m] || []).map(([t, f]) => [t + ' ' + monthName(m), f, 'بتفتح للإيميلات المصرح لها بس.'])]))}</section>`;
   fitScroll();
@@ -84,23 +87,27 @@ function coverHTML(d, m) {
   const c = d.cover[norm(AR_MONTHS[m.slice(5) - 1])], title = `<header><h3>فاتورة فيبكو <small>${monthName(m)}</small></h3></header>`;
   if (!c) return `<section class="card">${title}<p class="hint">ملخص الشهر ده لسه متسجلش في الشيت. البنود والأسعار في الجدول اللي تحت.</p></section>`;
   const sum = total(d.rows.filter(r => r._m === m)), row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-  return `<section class="card">${title}<dl class="kv">${row('عدد المعاملات (مبدئي)', c.deals ?? '–')}${row('إجمالي المبلغ', c.sum == null ? '–' : egp(c.sum))}${row('عدد الوحدات', c.units ?? '–')}${row('عدد سطور البنود', c.lines ?? '–')}</dl>${c.names ? `<p class="hint"><b>الوحدات:</b> ${esc(c.names)}</p>` : ''}${c.sum != null && Math.abs(c.sum - sum) > .05 ? `<p class="hint">تنبيه: مجموع البنود ${egp(sum)} مختلف عن الملخص.</p>` : ''}</section>`;
+  return `<section class="card">${title}${signGaps(d, m, isCover)}<dl class="kv">${row('عدد المعاملات (مبدئي)', c.deals ?? '–')}${row('إجمالي المبلغ', c.sum == null ? '–' : egp(c.sum))}${row('عدد الوحدات', c.units ?? '–')}${row('عدد سطور البنود', c.lines ?? '–')}</dl>${c.names ? `<p class="hint"><b>الوحدات:</b> ${esc(c.names)}</p>` : ''}${c.sum != null && Math.abs(c.sum - sum) > .05 ? `<p class="hint">تنبيه: مجموع البنود ${egp(sum)} مختلف عن الملخص.</p>` : ''}</section>`;
 }
+/* النواقص اللي هي ختم أو توقيع أو اعتماد: بتظهر تحت الوحدة في البنود وتحت الغلاف. صفحتها: «ص 12» أو «كباسات ص 8» */
+const gapPage = g => { const m = (g.page || '').match(/^(كباسات )?ص (\d+)$/), k = m && Object.keys(CLAIM_FILES.parts).sort().reverse().find(x => norm(AR_MONTHS[x.slice(5) - 1]) === g.m); return k ? pageLink(m[1] ? CLAIM_FILES.partsExtra[k]?.[0][1] : CLAIM_FILES.parts[k], m[2]) : ''; };
+const isCover = g => /^غلاف/.test(g.unit || ''), placeKey = s => norm(s || '').replace(/^(وحده|مركز)\s+/, '');
+const signGaps = (d, m, f) => d.gaps.filter(g => m && g.m === norm(AR_MONTHS[m.slice(5) - 1]) && /توقيع|ختم|اعتماد/.test(g.what || '') && f(g)).map(g => `<small class="paper">${isCover(g) ? `${esc(g.unit)}: ` : /^\d/.test(g.no) ? `معاملة ${esc(g.no)}: ` : ''}${esc(g.what)} (${esc(g.st || 'ناقص')})${gapPage(g)}</small>`).join('');
 /* رقم المعاملة بيفتح بنود نفس الوحدة في نفس الشهر، لو ليها بنود */
 function gapLink(d, g, only) {
-  const key = s => norm(s || '').replace(/^(وحده|مركز)\s+/, ''), r = d.rows.find(r => r._m && norm(AR_MONTHS[r._m.slice(5) - 1]) === g.m && key(r[F]) === key(g.unit));
+  const r = d.rows.find(r => r._m && norm(AR_MONTHS[r._m.slice(5) - 1]) === g.m && placeKey(r[F]) === placeKey(g.unit));
   if (only) return r ? link('claims', { m: r._m, q: r[F] }) : '';
   return r ? to(link('claims', { m: r._m, q: r[F] }), esc(g.no)) : esc(g.no);
 }
 function gapsHTML(d, m) {
   const list = d.gaps.filter(g => m === 'all' || g.m === norm(AR_MONTHS[m.slice(5) - 1])), ask = g => /تأكيد/.test(g.st); if (!list.length) return '';
-  return `<section class="card tablecard"><header><h3>نواقص المستخلص <small>${list.length}</small></h3>${list.some(ask) ? `<span class="badge sign">${icon('sign')}${count(list, ask)} محتاج تأكيد</span>` : ''}</header>${plainTable(['الشهر', 'رقم المعاملة', 'الوحدة / المركز', 'الناقص', 'الحالة', 'ملاحظة'], list.map(g => [esc(g.month), gapLink(d, g), unitLink(g.unit), esc(g.what), `<span class="badge ${ask(g) ? 'sign' : 'warn'}">${icon(ask(g) ? 'sign' : 'warn')}${esc(g.st || 'ناقص')}</span>`, esc(g.note)]), list.map(g => gapLink(d, g, true)))}</section>`;
+  return `<section class="card tablecard"><header><h3>نواقص المستخلص <small>${list.length}</small></h3>${list.some(ask) ? `<span class="badge sign">${icon('sign')}${count(list, ask)} محتاج تأكيد</span>` : ''}</header>${plainTable(['الشهر', 'رقم المعاملة', 'الوحدة / المركز', 'الناقص', 'الحالة', 'ملاحظة'], list.map(g => [esc(g.month), gapLink(d, g), unitLink(g.unit), esc(g.what) + (gapPage(g) && `<small class="paper">${gapPage(g)}</small>`), `<span class="badge ${ask(g) ? 'sign' : 'warn'}">${icon(ask(g) ? 'sign' : 'warn')}${esc(g.st || 'ناقص')}</span>`, esc(g.note)]), list.map(g => gapLink(d, g, true)))}</section>`;
 }
 /* تبويب الدعم الفني: كل زيارة نتيجتها بتبدأ بـ «مستخلص <شهر> <سنة>:» */
 function supportClaims(d) {
   const by = {}; for (const r of d.rows) { const m = (r['نتيجة الزيارة'] || '').match(/^مستخلص\s+(\S+\s+\d{4})/), k = m && monthKey(m[1]); if (k) (by[k] ||= []).push(r); }
   const keys = [...new Set([...Object.keys(by), ...Object.keys(CLAIM_FILES.support)])].sort().reverse(); if (!keys.length) return '';
-  return `<section class="card">${fileList(keys.map(k => { const v = by[k] || [], done = count(v, r => isClosed(r[S])); return ['مستخلص دعم فني ' + monthName(k), CLAIM_FILES.support[k], `${v.length} زيارات: ${done} تم و${v.length - done} معلق`, v.length ? link('support', { q: 'مستخلص ' + monthName(k) }) : '']; }))}</section>`;
+  return `<section class="card">${fileList(keys.map(k => { const v = by[k] || [], done = count(v, r => isClosed(r[S])); return ['مستخلص دعم فني ' + monthName(k), CLAIM_FILES.support[k], `${v.length} زيارات: ${done} تم و${v.length - done} معلق`, v.length ? link('support', { q: 'مستخلص ' + monthName(k) }) : '', SUPPORT_COVERS[k] ? `<small class="paper">${SUPPORT_COVERS[k]}${pageLink(CLAIM_FILES.support[k], 1)}</small>` : '']; }))}</section>`;
 }
 main.addEventListener('click', e => {
   const b = e.target.closest('button'), d = Store.data.claims, st = UI.claims; if (!b || !d || !st || !/^#\/claims\b/.test(location.hash)) return;

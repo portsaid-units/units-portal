@@ -141,3 +141,7 @@ tr.go{cursor:pointer}.record{margin-bottom:16px}.record dd{overflow-wrap:anywher
 .wfile{margin-bottom:16px}.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .why{display:block;margin-top:4px;color:var(--ink2);opacity:.8;font-size:12px;line-height:1.5;min-width:120px;max-width:230px}.wst{text-align:start}
 .cards .data td .why{grid-column:2;max-width:none}
+/* ختم أو توقيع ناقص في الورقة: لون لوحده، غير رمادي السبب وغير ألوان حالات النواقص */
+:root{--paper-i:#a8157f}:root[data-theme=dark]{--paper-i:#ff9fdc}@media(prefers-color-scheme:dark){:root:not([data-theme]){--paper-i:#ff9fdc}}
+.paper{display:block;margin-top:4px;color:var(--paper-i);font-size:12px;line-height:1.55;min-width:130px;max-width:260px;white-space:normal}.paper a,.why a{color:inherit;text-decoration:underline;font-weight:600;white-space:nowrap}
+.cards .data td .paper{grid-column:2;max-width:none}.card>.paper,.files .paper{max-width:none}

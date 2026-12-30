@@ -5,6 +5,7 @@ const REFRESH_MINUTES = 5;
 
 const D = 'التاريخ', F = 'المنشأة', S = 'الحالة', W = 'الورشة';
 const WHY = 'سبب التعليق'; // بيظهر بخط صغير تحت حالة «معلق» في كل الصفحات
+const PAPER = 'نواقص الورقة', PAPER_AT = 'صفحة الملف'; // ختم أو توقيع ناقص، ومكان الورقة في ملف المستخلص: «صيانة نوفمبر ص 42»
 const beforeDash = v => v.split(' - ')[0].trim();
 const brand = v => (/^kohler/i.test(v) ? 'Kohler SDMO' : v.split(' ')[0]);
 
