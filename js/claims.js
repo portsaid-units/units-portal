@@ -8,6 +8,8 @@ const CU = 'الإجمالي', CM = 'الشهر', CI = 'البند', CD = 'تا�
 const egp = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
 const total = rows => rows.reduce((a, r) => a + (num(r[CU]) || 0), 0);
 function monthKey(s) { const m = latin(s || '').match(/(\S+)\s+(\d{4})/), i = m ? AR_MONTHS.findIndex(x => norm(x) === norm(m[1])) : -1; return i < 0 ? '' : `${m[2]}-${String(i + 1).padStart(2, '0')}`; }
+/* شهر المستخلص المكتوب في نص السجل: «مستخلص صيانة <شهر>» */
+function claimMonth(r) { const m = `${r['ملاحظات'] || ''} ${r['وصف العطل'] || ''} ${r['وصف الطلب'] || ''}`.match(/مستخلص صيانة (\S+?)[،:.\s]/); return m && Object.keys(CLAIM_FILES.maintenance).sort().reverse().find(k => norm(AR_MONTHS[k.slice(5) - 1]) === norm(m[1])) || ''; }
 const monthName = k => `${AR_MONTHS[k.slice(5) - 1]} ${k.slice(0, 4)}`;
 
 /* تبويبات الصفحة: #/claims/<التبويب>. من غير تبويب بيفتح قطع الغيار، عشان لينكات البنود القديمة تفضل شغالة */

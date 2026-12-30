@@ -50,7 +50,7 @@ function columnChart(title, bins, series, colors) {
 function timeBins(sets, daily) { // sets: [{rows, col, get(row)->series}]
   const m = new Map();
   for (const { rows, col, get } of sets) for (const r of rows) {
-    const d = r['@' + col]; if (!d) continue; const k = daily ? d : d.slice(0, 7);
+    const d = r['@' + col] || (!daily && col === D && r._cm); if (!d) continue; const k = daily ? d : d.slice(0, 7);
     if (!m.has(k)) m.set(k, {}); const s = get(r); m.get(k)[s] = (m.get(k)[s] || 0) + 1;
   }
   let keys = [...m.keys()].sort();

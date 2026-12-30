@@ -24,7 +24,8 @@ function todayItem(t, r, t0) {
   const s = r[t.status || S] || 'غير محددة', tone = dayTone(s), open = tone === 'bad' || tone === 'late';
   let work = t.work(r) || 'العمل مش مكتوب في الشيت', why = '';
   if (open) {
-    if (NOTE in r) why = r[NOTE] || 'مش مكتوب في الشيت';
+    if (r[WHY]) why = r[WHY];
+    else if (NOTE in r) why = r[NOTE] || 'مش مكتوب في الشيت';
     else { const i = work.lastIndexOf(' | '); if (i > 0) { why = work.slice(i + 3).replace(/^بحاجة لمتابعة:\s*/, ''); work = work.slice(0, i); } } // التابة دي مفيهاش عمود ملاحظات
   }
   const until = open && untilDate(r, t0), by = t.by(r);

@@ -131,6 +131,7 @@ const PARSERS = {
 
 function buildTab(tab, text) {
   const raw = parseCSV(text), d = PARSERS[tab.parse || 'table'](raw, tab);
+  if (tab.id === 'corrective') for (const r of d.rows) if (!r['@' + D]) r._cm = claimMonth(r); // ورقة من غير تاريخ: بتتحسب على شهر المستخلص اللي هي فيه
   const stamp = raw.slice(0, 3).flat().find(c => c.startsWith('آخر تحديث'));
   d.stamp = stamp ? stamp.replace('آخر تحديث', '').trim() : '';
   return d;

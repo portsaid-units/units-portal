@@ -4,6 +4,7 @@ const SHEET_ID = '1m7RCQC3Khs8pkhUgy6ZKPSsCXDnzRa_c6b62ItbUrlo';
 const REFRESH_MINUTES = 5;
 
 const D = 'التاريخ', F = 'المنشأة', S = 'الحالة', W = 'الورشة';
+const WHY = 'سبب التعليق'; // بيظهر بخط صغير تحت حالة «معلق» في كل الصفحات
 const beforeDash = v => v.split(' - ')[0].trim();
 const brand = v => (/^kohler/i.test(v) ? 'Kohler SDMO' : v.split(' ')[0]);
 
