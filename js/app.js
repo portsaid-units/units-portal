@@ -131,8 +131,10 @@ function drawResults(tab, d, st) {
   const part = rows.slice((st.page - 1) * PAGE, st.page * PAGE), filtered = st.q || Object.values(st.f).some(Boolean);
   const ks = tab.id === 'indicators' ? [] : (tabKpis[tab.id] || defKpis)(rows);
   const lead = cols.find(c => c.key !== F && c.key !== S && d.rows.some(r => (r[c.key] || '').length > 12) && !d.rows.some(r => r['@' + c.key])) || cols[0], long = c => d.rows.some(r => (r[c.key] || '').length > 45);
+  const bare = st.f['@m'] ? count(d.rows, r => !r['@' + D]) : 0;
   const mini = rows.length > 2 ? tabCharts(tab, d, rows) : '';
   $('#res').innerHTML = `${ks.length ? `<div class="kpis">${ks.map(([l, v, t]) => kpi(l, typeof v === 'number' ? fmt(v) : v, '', '', v ? t : '')).join('')}</div>` : ''}
+    ${bare ? `<p class="hint">فيه ${bare} سجل من غير تاريخ، فمش بيظهروا مع اختيار الشهر.</p>` : ''}
     ${mini ? `<div class="charts">${mini}</div>` : ''}
     <section class="card tablecard"><header><h3>السجلات <small>${rows.length}${filtered ? ` من ${d.rows.length}` : ''}</small></h3><div>${hidden ? `<button class="btn ghost" id="cols" type="button">${st.allCols ? 'إخفاء الأعمدة الفاضية' : `إظهار ${hidden === 1 ? 'عمود فاضي' : 'الأعمدة الفاضية (' + hidden + ')'}`}</button>` : ''}<button class="btn ghost" id="csv" type="button">${icon('down')}تنزيل CSV</button></div></header>
     ${rows.length ? `<div class="scroll"><table class="data"><thead><tr>${cols.map(c => `<th aria-sort="${st.sort[0] === c.key ? (st.sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${esc(c.key)}">${esc(c.label)}</button></th>`).join('')}</tr></thead>
@@ -229,7 +231,7 @@ let token = 0;
 async function route(keep) {
   const my = ++token, [path, qs] = location.hash.replace(/^#\/?/, '').split('?'), [id = 'home', arg] = (path || 'home').split('/');
   const params = new URLSearchParams(qs || ''), tab = TAB[id === 'unit' ? 'units' : id];
-  const need = id === 'home' ? HOME : id === 'week' ? ['plans'] : id === 'today' ? TODAY.map(t => t.id) : id === 'indicators' ? ['indicators', 'corrective', 'preventive', 'suspended', 'ups'] : id === 'search' ? TABS.map(t => t.id) : id === 'claims' && arg === 'support' ? ['claims', 'support'] : tab ? [tab.id] : [];
+  const need = id === 'home' ? HOME : id === 'week' ? ['plans'] : id === 'today' ? TODAY.map(t => t.id) : id === 'indicators' ? ['indicators', 'corrective', 'preventive', 'suspended', 'ups'] : id === 'search' ? TABS.map(t => t.id) : id === 'claims' && arg === 'support' ? ['claims', 'support'] : id === 'claims' && arg === 'maintenance' ? ['claims', ...WORK_TABS] : tab ? [tab.id] : [];
   drawNav(id === 'unit' ? 'units' : id); closeMenu();
   document.title = (id === 'home' ? 'لوحة التحكم' : id === 'week' ? 'خطة الأسبوع' : id === 'today' ? 'أعمال اليوم' : id === 'search' ? 'بحث' : id === 'unit' ? decodeURIComponent(arg || '') : tab?.title || '') + ' | صيانة الوحدات الصحية – بورسعيد';
   if (!keep) { if (need.some(n => !Store.data[n])) main.innerHTML = skeleton; window.scrollTo(0, 0); }

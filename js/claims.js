@@ -39,7 +39,7 @@ const dateCell = s => { const d = parseDate(s); return d ? `<time dir="ltr">${fm
 
 function claimsPage(d, params, arg) {
   const on = CLAIM_TABS.some(([id]) => id === arg) ? arg : 'parts', top = head(TAB.claims.title, TAB.claims.desc) + claimTabs(on) + folderLink;
-  if (on === 'maintenance') { const files = Object.entries(CLAIM_FILES.maintenance); main.innerHTML = top + (files.length ? `<section class="card">${fileList(files.map(([m, f]) => ['مستخلص صيانة ' + monthName(m), f]))}</section>` : empty('لسه مفيش مستخلصات صيانة', 'هتظهر هنا أول ما ملفاتها تتضاف.')); return; }
+  if (on === 'maintenance') { main.innerHTML = top; maintClaims(params); return; }
   if (on === 'support') { const v = Store.data.support; main.innerHTML = top + (v ? supportClaims(v) || empty('لسه مفيش مستخلصات دعم فني', 'هتظهر هنا أول ما ملفاتها تتضاف.') : failed('support')); return; }
   const months = [...new Set(d.rows.map(r => r._m).filter(Boolean))].sort().reverse(), st = UI.claims ||= { m: months[0] || 'all', q: '', all: false };
   if (params?.get('q')) { st.q = params.get('q'); st.m = 'all'; }
@@ -62,7 +62,7 @@ function drawClaims(d, st) {
   $('#cres').innerHTML = !rows.length ? empty('مفيش نتائج', 'جرّب كلمة تانية.') : `
     <div class="kpis">${kpi('إجمالي المستخلص', egp(sum).replace(' ج.م', ' <small>ج.م</small>'))}${kpi('عدد البنود', rows.length)}${kpi('عدد الوحدات', byUnit.length)}${kpi('أعلى وحدة', esc(byUnit[0][0]), esc(egp(byUnit[0][1])))}</div>
     ${want != null && Math.abs(want - full) > .05 ? `<p class="hint">تنبيه: مجموع البنود ${egp(full)}، والإجمالي المكتوب في الشيت ${egp(want)}.</p>` : ''}
-    <div class="charts">${st.m === 'all' ? barChart('قيمة المستخلصات حسب الشهر', months.map(m => [monthName(m), total(rows.filter(r => r._m === m))]), { unit: 'ج.م' }) : ''}${barChart('القيمة حسب الوحدة', byUnit, { unit: 'ج.م' })}${barChart('أعلى البنود قيمة', byItem, { unit: 'ج.م' })}${barChart('أكتر الوحدات بنودًا', tally(rows, r => r[F]), { top: 8 })}</div>
+    <div class="charts">${st.m === 'all' ? barChart('قيمة المستخلصات حسب الشهر', months.map(m => [monthName(m), total(rows.filter(r => r._m === m))]), { unit: 'ج.م' }) : ''}${barChart('القيمة حسب الوحدة', byUnit, { unit: 'ج.م' })}${barChart('أعلى البنود قيمة', byItem, { unit: 'ج.م' })}${barChart('أكتر الوحدات بنودًا', tally(rows, r => r[F]), { top: 8 })}${barChart('عدد البنود حسب النوع (تصنيف تلقائي من الاسم)', tally(rows, partType))}${st.m === 'all' ? barChart('عدد البنود حسب الشهر', months.map(m => [monthName(m), count(rows, r => r._m === m)]), { top: 12 }) : ''}${donutOf('حالة نواقص المستخلص', d.gaps.filter(g => st.m === 'all' || g.m === norm(AR_MONTHS[st.m.slice(5) - 1])), g => g.st || 'ناقص')}</div>
     ${st.m === 'all' ? '' : coverHTML(d, st.m)}
     <section class="card tablecard"><header><h3>${st.m === 'all' ? 'البنود' : 'بنود الفاتورة'} <small>${rows.length}</small></h3>${rows.length > PAGE ? `<button class="btn ghost" type="button" id="call">${st.all ? 'عرض أول ' + PAGE : 'عرض الكل'}</button>` : ''}</header>
     ${plainTable([...(st.m === 'all' ? [CM] : []), CD, 'الوحدة / المركز', CI, 'العدد', 'سعر الوحدة', CU], shown.map(r => [...(st.m === 'all' ? [esc(r[CM])] : []), dateCell(r[CD]), unitLink(r[F]), to(link('claims', { q: r[CI] }), esc(r[CI])), esc(r['العدد']), num(r['سعر الوحدة']) == null ? '' : `<span class="n">${egp(num(r['سعر الوحدة']))}</span>`, num(r[CU]) == null ? '' : `<span class="n">${egp(num(r[CU]))}</span>`]), shown.map(r => link('claims', { q: r[CI] })))}</section>

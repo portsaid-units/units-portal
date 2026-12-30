@@ -138,3 +138,4 @@ a.kpi:hover{border-color:var(--brand);text-decoration:none}
 @media print{.side,.top,.tools,.btn,.swap,.pager{display:none!important}.shell{display:block}.card,.kpi{break-inside:avoid}}
 tr.go{cursor:pointer}.record{margin-bottom:16px}.record dd{overflow-wrap:anywhere}
 .pdfs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:16px}.pdfs .btn:hover{text-decoration:none}.pdfs .hint{margin:0}
+.wfile{margin-bottom:16px}.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
