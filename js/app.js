@@ -11,7 +11,7 @@ const ICONS = {
   truck: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M6.500 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17.500 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4', box: 'M12 3l8.500 4.500v9L12 21l-8.500-4.500v-9zM3.500 7.500L12 12l8.500-4.500M12 12v9',
   list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01', calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4', chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
   building: 'M5 21V4h10v17M15 10h4v11M3 21h18M8.500 8h3M8.500 12h3M8.500 16h3', database: 'M4 6c0-1.700 3.600-3 8-3s8 1.300 8 3-3.600 3-8 3-8-1.300-8-3M4 6v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3',
-  menu: 'M4 6h16M4 12h16M4 18h16', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4', refresh: 'M20 11a8 8 0 0 0-14.500-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.500 4l2.500-2.500M21 20v-5.500h-5.500',
+  book: 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14', menu: 'M4 6h16M4 12h16M4 18h16', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4', refresh: 'M20 11a8 8 0 0 0-14.500-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.500 4l2.500-2.500M21 20v-5.500h-5.500',
   moon: 'M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z', alert: 'M12 4l9.500 16h-19zM12 10v4M12 17h.01', good: 'M5 12.500l4.500 4.500L19 7.500', bad: 'M6 6l12 12M18 6L6 18', info: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', mute: 'M6 12h12', sign: 'M4 20h16M6 16l1-4 9-9 3 3-9 9z', warn: 'M12 6v7M12 17.500h.01', down: 'M12 4v11M7 11l5 5 5-5M5 20h14', back: 'M9 5l7 7-7 7',
 };
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -36,7 +36,7 @@ const rowLink = (id, r, html) => r._row ? `<a class="rowlink" href="${esc(link(i
 function drawNav(active) {
   const item = (id, title, ic, n) => `<a href="#/${id}"${id === active ? ' aria-current="page"' : ''}>${icon(ic)}<span>${title}</span>${n != null ? `<b>${n}</b>` : ''}</a>`;
   const groups = [...new Set(TABS.map(t => t.group))];
-  $('#nav').innerHTML = item('home', 'لوحة التحكم', 'home') + item('today', 'أعمال اليوم', 'check') + item('week', 'خطة الأسبوع', 'calendar') + TABS.filter(t => t.top).map(t => item(t.id, t.title, t.icon)).join('') + groups.map(g => `<h2>${g}</h2>` + TABS.filter(t => t.group === g && !t.top).map(t => item(t.id, t.title, t.icon, Store.error[t.id] ? '!' : Store.data[t.id]?.rows.length)).join('')).join('');
+  $('#nav').innerHTML = item('home', 'لوحة التحكم', 'home') + item('today', 'أعمال اليوم', 'check') + item('week', 'خطة الأسبوع', 'calendar') + TABS.filter(t => t.top).map(t => item(t.id, t.title, t.icon)).join('') + item('guide', 'دليل استخدام البوابة', 'book') + groups.map(g => `<h2>${g}</h2>` + TABS.filter(t => t.group === g && !t.top).map(t => item(t.id, t.title, t.icon, Store.error[t.id] ? '!' : Store.data[t.id]?.rows.length)).join('')).join('');
 }
 function drawSync() {
   const n = Object.keys(Store.pending).length, stamp = Object.values(Store.data).map(d => d.stamp).find(Boolean);
@@ -245,12 +245,13 @@ async function route(keep) {
   const params = new URLSearchParams(qs || ''), tab = TAB[id === 'unit' ? 'units' : id];
   const need = id === 'home' ? HOME : id === 'week' ? ['plans'] : id === 'today' ? TODAY.map(t => t.id) : id === 'indicators' ? ['indicators', 'corrective', 'preventive', 'suspended', 'ups'] : id === 'search' ? TABS.map(t => t.id) : id === 'claims' && arg === 'support' ? ['claims', 'support'] : id === 'claims' && arg === 'maintenance' ? ['claims', ...WORK_TABS] : tab ? [tab.id] : [];
   drawNav(id === 'unit' ? 'units' : id); closeMenu();
-  document.title = (id === 'home' ? 'لوحة التحكم' : id === 'week' ? 'خطة الأسبوع' : id === 'today' ? 'أعمال اليوم' : id === 'search' ? 'بحث' : id === 'unit' ? decodeURIComponent(arg || '') : tab?.title || '') + ' | صيانة الوحدات الصحية – بورسعيد';
+  document.title = (id === 'home' ? 'لوحة التحكم' : id === 'week' ? 'خطة الأسبوع' : id === 'today' ? 'أعمال اليوم' : id === 'search' ? 'بحث' : id === 'guide' ? 'دليل استخدام البوابة' : id === 'unit' ? decodeURIComponent(arg || '') : tab?.title || '') + ' | صيانة الوحدات الصحية – بورسعيد';
   if (!keep) { if (need.some(n => !Store.data[n])) main.innerHTML = skeleton; window.scrollTo(0, 0); }
   await Promise.allSettled(need.map(n => Store.data[n] ? 0 : Store.get(n))); if (my !== token) return;
   drawNav(id === 'unit' ? 'units' : id); drawSync();
   if (id === 'home') return homePage();
   if (id === 'today') return todayPage();
+  if (id === 'guide') return guidePage();
   if (id === 'search') return searchPage(params.get('q') || '');
   if (id === 'week') { Store.data.plans ? weekPage(Store.data.plans) : main.innerHTML = failed('plans'); return; }
   if (!tab) { main.innerHTML = empty('الصفحة دي مش موجودة', 'اختار صفحة من القائمة.'); return; }

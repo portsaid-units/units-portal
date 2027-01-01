@@ -145,3 +145,7 @@ tr.go{cursor:pointer}.record{margin-bottom:16px}.record dd{overflow-wrap:anywher
 :root{--paper-i:#a8157f}:root[data-theme=dark]{--paper-i:#ff9fdc}@media(prefers-color-scheme:dark){:root:not([data-theme]){--paper-i:#ff9fdc}}
 .paper{display:block;margin-top:4px;color:var(--paper-i);font-size:12px;line-height:1.55;min-width:130px;max-width:260px;white-space:normal}.paper a,.why a{color:inherit;text-decoration:underline;font-weight:600;white-space:nowrap}
 .cards .data td .paper{grid-column:2;max-width:none}.card>.paper,.files .paper{max-width:none}
+/* دليل الاستخدام */
+.gwant,.gmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:12px}.gmap{align-items:start}
+.gwant a{display:flex;gap:12px;align-items:flex-start;color:var(--ink)}.gwant a:hover{border-color:var(--brand);background:var(--brand-wash);text-decoration:none}.gwant .ic{color:var(--brand);flex:none;margin-top:3px}
+.gwant b,.gwant em,.gwant small{display:block}.gwant b{font-weight:600}.gwant em{font-style:normal;color:var(--brand);font-size:14px}.gwant small{color:var(--ink2);font-size:13.5px;line-height:1.7}
